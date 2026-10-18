@@ -22,7 +22,7 @@ export function LoginScreen({ navigation, route }: AuthScreenProps<'Login'>) {
       setError('Enter a valid Pakistani mobile number, e.g. 0300 1234567.');
       return;
     }
-    navigation.navigate('Otp', { role, phone: national });
+    navigation.navigate('Otp', { role, phone: national, isNewAccount: false });
   };
 
   return (

@@ -42,7 +42,12 @@ export function SignupScreen({ navigation, route }: AuthScreenProps<'Signup'>) {
     if (!national || Object.keys(next).length > 0) {
       return;
     }
-    navigation.navigate('Otp', { role, phone: national, name: trimmedName });
+    navigation.navigate('Otp', {
+      role,
+      phone: national,
+      name: trimmedName,
+      isNewAccount: true,
+    });
   };
 
   return (

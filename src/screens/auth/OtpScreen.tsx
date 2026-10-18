@@ -14,7 +14,7 @@ const CODE_LENGTH = 6;
 const RESEND_SECONDS = 45;
 
 export function OtpScreen({ navigation, route }: AuthScreenProps<'Otp'>) {
-  const { role, phone, name } = route.params;
+  const { role, phone, name, isNewAccount } = route.params;
   const { signIn } = useAuth();
   const [code, setCode] = useState('');
   const [secondsLeft, setSecondsLeft] = useState(RESEND_SECONDS);
@@ -28,7 +28,7 @@ export function OtpScreen({ navigation, route }: AuthScreenProps<'Otp'>) {
   }, [secondsLeft]);
 
   // TODO: verify the code with the OTP API. Until then any six digits sign in.
-  const verify = () => signIn({ role, phone, name });
+  const verify = () => signIn({ role, phone, name, isNewAccount });
 
   return (
     <Screen

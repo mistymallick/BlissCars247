@@ -11,6 +11,8 @@ export type Session = {
   role: Role;
   phone: string;
   name?: string;
+  // Signed up in this session, rather than logging in to an existing account.
+  isNewAccount: boolean;
 };
 
 type AuthContextValue = {

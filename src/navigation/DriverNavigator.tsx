@@ -1,14 +1,65 @@
 import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { DriverHomeScreen } from '../screens/driver/DriverHomeScreen';
+import { useAuth } from '../auth/AuthContext';
+import {
+  DriverRegistrationProvider,
+  useDriverRegistration,
+} from '../driver/RegistrationContext';
+import { DocumentsScreen } from '../screens/driver/registration/DocumentsScreen';
+import { LicenceScreen } from '../screens/driver/registration/LicenceScreen';
+import { PersonalDetailsScreen } from '../screens/driver/registration/PersonalDetailsScreen';
+import { ReferencesScreen } from '../screens/driver/registration/ReferencesScreen';
+import { VehicleScreen } from '../screens/driver/registration/VehicleScreen';
+import { VerificationStatusScreen } from '../screens/driver/VerificationStatusScreen';
+import { DriverAppNavigator } from './DriverAppNavigator';
 import type { DriverStackParamList } from './types';
 
 const Stack = createNativeStackNavigator<DriverStackParamList>();
 
-export function DriverNavigator() {
+// Drivers fill in the registration steps, then wait on the status screen.
+function DriverStack() {
+  const { submitted } = useDriverRegistration();
+
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="DriverHome" component={DriverHomeScreen} />
+      {submitted ? (
+        <Stack.Screen
+          name="VerificationStatus"
+          component={VerificationStatusScreen}
+        />
+      ) : (
+        <>
+          <Stack.Screen
+            name="RegistrationPersonal"
+            component={PersonalDetailsScreen}
+          />
+          <Stack.Screen name="RegistrationLicence" component={LicenceScreen} />
+          <Stack.Screen
+            name="RegistrationReferences"
+            component={ReferencesScreen}
+          />
+          <Stack.Screen name="RegistrationVehicle" component={VehicleScreen} />
+          <Stack.Screen
+            name="RegistrationDocuments"
+            component={DocumentsScreen}
+          />
+        </>
+      )}
     </Stack.Navigator>
+  );
+}
+
+// TODO: load the driver's approval status from the API. Until then a new
+// sign-up registers first and a returning driver is treated as approved.
+export function DriverNavigator() {
+  const { session } = useAuth();
+
+  if (!session?.isNewAccount) {
+    return <DriverAppNavigator />;
+  }
+  return (
+    <DriverRegistrationProvider>
+      <DriverStack />
+    </DriverRegistrationProvider>
   );
 }
