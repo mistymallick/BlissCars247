@@ -1,23 +1,33 @@
 import React, { useState } from 'react';
 import {
+  type StyleProp,
   StyleSheet,
   Text,
   TextInput,
   type TextInputProps,
   View,
+  type ViewStyle,
 } from 'react-native';
 import { colors } from '../theme/colors';
 
 type Props = TextInputProps & {
   label: string;
   error?: string;
+  // Sizing for the whole field, e.g. when it shares a row.
+  containerStyle?: StyleProp<ViewStyle>;
 };
 
-export function TextField({ label, error, editable = true, ...input }: Props) {
+export function TextField({
+  label,
+  error,
+  editable = true,
+  containerStyle,
+  ...input
+}: Props) {
   const [focused, setFocused] = useState(false);
 
   return (
-    <View style={styles.wrapper}>
+    <View style={[styles.wrapper, containerStyle]}>
       <View
         style={[
           styles.box,

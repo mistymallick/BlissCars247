@@ -4,12 +4,13 @@ import { AgreementCheckbox } from '../../components/AgreementCheckbox';
 import { AuthHeading } from '../../components/AuthHeading';
 import { Button } from '../../components/Button';
 import { FooterLink } from '../../components/FooterLink';
+import { PhoneField } from '../../components/PhoneField';
 import { Screen } from '../../components/Screen';
 import { TextField } from '../../components/TextField';
 import { ROLES } from '../../config/roles';
 import type { AuthScreenProps } from '../../navigation/types';
 import { colors } from '../../theme/colors';
-import { normalizePkMobile, PK_COUNTRY_CODE } from '../../utils/phone';
+import { normalizePkMobile } from '../../utils/phone';
 
 type Errors = {
   name?: string;
@@ -83,18 +84,7 @@ export function SignupScreen({ navigation, route }: AuthScreenProps<'Signup'>) {
           setErrors(prev => ({ ...prev, name: undefined }));
         }}
       />
-      <TextField
-        label="Country code"
-        value={`${PK_COUNTRY_CODE} Pakistan`}
-        editable={false}
-      />
-      <TextField
-        label="Mobile number"
-        placeholder="03XX XXX XXXX"
-        keyboardType="phone-pad"
-        autoComplete="tel"
-        textContentType="telephoneNumber"
-        maxLength={16}
+      <PhoneField
         returnKeyType="done"
         value={phone}
         error={errors.phone}

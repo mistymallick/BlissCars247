@@ -19,7 +19,7 @@ type Props = {
   onChangeText: (text: string) => void;
   // Called with the chosen place and its coordinates. Without it, choosing a
   // suggestion only fills in the text and skips the details lookup.
-  onSelectPlace?: (place: Place) => void;
+  onSelectPlace?: (place: Place, text: string) => void;
   error?: string;
   placeholder?: string;
   hint?: string;
@@ -93,7 +93,7 @@ export function PlaceField({
     try {
       const place = await placeDetails(suggestion.placeId, token);
       if (place) {
-        onSelectPlace(place);
+        onSelectPlace(place, suggestion.description);
       }
     } catch {
       // The typed text still stands; coordinates are a bonus.

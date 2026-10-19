@@ -18,9 +18,12 @@ type Props = {
   stops?: MapStop[];
   // Draw the Google driving route between the first and last stop.
   showRoute?: boolean;
+  // A route the screen already fetched; skips the map's own request.
+  routePath?: LatLng[];
   showsUserLocation?: boolean;
   // Centre on the user's position once it is known.
   followUser?: boolean;
+  onUserLocation?: (coordinate: LatLng) => void;
   height?: number;
   accessibilityLabel: string;
 };
@@ -33,18 +36,21 @@ const CLOSE_ZOOM = 14;
 export function MapPreview({
   stops = [],
   showRoute = false,
+  routePath,
   showsUserLocation = false,
   followUser = false,
+  onUserLocation,
   height = 180,
   accessibilityLabel,
 }: Props) {
   const map = useRef<MapView>(null);
   const centredOnUser = useRef(false);
   const [ready, setReady] = useState(false);
-  const [path, setPath] = useState<LatLng[]>([]);
+  const [fetchedPath, setPath] = useState<LatLng[]>([]);
+  const path = routePath ?? fetchedPath;
 
   useEffect(() => {
-    if (!showRoute || stops.length < 2) {
+    if (!showRoute || routePath || stops.length < 2) {
       return undefined;
     }
     let live = true;
@@ -60,7 +66,7 @@ export function MapPreview({
     return () => {
       live = false;
     };
-  }, [showRoute, stops]);
+  }, [showRoute, routePath, stops]);
 
   useEffect(() => {
     const points = [...stops.map(stop => stop.coordinate), ...path];
@@ -82,7 +88,14 @@ export function MapPreview({
 
   const onUserLocationChange = (event: UserLocationChangeEvent) => {
     const coordinate = event.nativeEvent.coordinate;
-    if (!followUser || centredOnUser.current || !coordinate) {
+    if (!coordinate) {
+      return;
+    }
+    onUserLocation?.({
+      latitude: coordinate.latitude,
+      longitude: coordinate.longitude,
+    });
+    if (!followUser || centredOnUser.current) {
       return;
     }
     centredOnUser.current = true;

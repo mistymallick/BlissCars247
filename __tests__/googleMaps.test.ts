@@ -118,7 +118,10 @@ test('a driving route decodes its polyline, or is null when none exists', async 
       {
         overview_polyline: { points: '_p~iF~ps|U_ulLnnqC' },
         legs: [
-          { distance: { text: '16.6 km' }, duration: { text: '27 mins' } },
+          {
+            distance: { text: '16.6 km', value: 16600 },
+            duration: { text: '27 mins', value: 1620 },
+          },
         ],
       },
     ],
@@ -133,6 +136,8 @@ test('a driving route decodes its polyline, or is null when none exists', async 
     ],
     distance: '16.6 km',
     duration: '27 mins',
+    distanceMeters: 16600,
+    durationSeconds: 1620,
   });
   const url = requestedUrl(fetchMock);
   expect(url.searchParams.get('origin')).toBe('33.5802,73.0568');

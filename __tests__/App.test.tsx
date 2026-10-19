@@ -44,7 +44,12 @@ jest.mock('../src/services/googleMaps', () => ({
       description: 'Lalkurti, Rawalpindi, Pakistan',
     },
   ]),
-  placeDetails: jest.fn(async () => null),
+  placeDetails: jest.fn(async () => ({
+    placeId: 'lalkurti',
+    name: 'Lalkurti',
+    address: 'Lalkurti, Rawalpindi, Pakistan',
+    location: { latitude: 33.5802222, longitude: 73.0567611 },
+  })),
   drivingRoute: jest.fn(async () => ({
     points: [
       { latitude: 33.5802, longitude: 73.0568 },
@@ -52,6 +57,8 @@ jest.mock('../src/services/googleMaps', () => ({
     ],
     distance: '16.6 km',
     duration: '27 mins',
+    distanceMeters: 16600,
+    durationSeconds: 1620,
   })),
 }));
 
@@ -189,6 +196,9 @@ test('passenger can log in and lands on the passenger home', async () => {
   const app = await render();
   await press(app, 'Log in');
   expect(texts(app)).toContain('Welcome back');
+  // The country code sits beside the number, without the country name.
+  expect(texts(app)).toContain('"value":"+92"');
+  expect(texts(app)).not.toContain('Pakistan');
 
   await press(app, 'Continue');
   expect(texts(app)).toContain('Enter a valid Pakistani mobile number');
@@ -202,7 +212,10 @@ test('passenger can log in and lands on the passenger home', async () => {
     code.props.onChangeText('123456');
   });
   await press(app, 'Verify');
-  expect(texts(app)).toContain('Passenger home');
+  expect(texts(app)).toContain('Where to?');
+  expect(texts(app)).toContain('Services');
+  // Tab bar icons are drawn as SVG.
+  expect(texts(app)).toContain('RNSVGSvgView');
 });
 
 test('driver signs up, completes registration and awaits verification', async () => {
@@ -444,3 +457,135 @@ test('a returning driver lands on the dashboard and works through the driver app
   await press(app, 'Sign out');
   expect(texts(app)).toContain('How will you use Blisscars247?');
 }, 60000);
+
+const daysFromNow = (days: number) => {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  return date;
+};
+
+test('a passenger books a taxi, requests a rental quote and contacts support', async () => {
+  const app = await render();
+  await press(app, 'Log in');
+  await type(app, 'Mobile number', '0300 7654321');
+  await press(app, 'Continue');
+  const code = app.root.find(node => node.props.maxLength === 6);
+  await act(async () => {
+    code.props.onChangeText('123456');
+  });
+  await press(app, 'Verify');
+
+  // Home: search, services and what is coming up.
+  expect(texts(app)).toContain('Assalam-o-Alaikum, ');
+  expect(texts(app)).toContain('Where to?');
+  for (const service of ['Everyday Taxi', 'Car Rental', 'School Run']) {
+    expect(texts(app)).toContain(service);
+  }
+  expect(texts(app)).toContain('Coming up');
+
+  await press(app, 'Bookings');
+  expect(texts(app)).toContain('My bookings');
+  expect(texts(app)).toContain('Baraat · Blue Lagoon · 5 vehicles');
+  expect(texts(app)).not.toContain('Lalkurti to Centaurus Mall');
+  await tap(app, 'Show: Past');
+  expect(texts(app)).toContain('Lalkurti to Centaurus Mall');
+
+  // Taxi: pickup from Google suggestions, destination from a saved place.
+  await press(app, 'Home');
+  await tap(app, 'Where to?');
+  expect(texts(app)).toContain('Plan your ride');
+  await type(app, 'Pickup', 'Lalkur');
+  await wait(400);
+  await tap(app, 'Lalkurti, Rawalpindi, Pakistan');
+  // The destination chips come after the pickup chips, so this is Work.
+  await tap(app, 'Work');
+  expect(texts(app)).toContain('Blue Area, Islamabad');
+  expect(texts(app)).toContain(' by road');
+  expect(drivingRoute).toHaveBeenCalledWith(
+    { latitude: 33.5802222, longitude: 73.0567611 },
+    { latitude: 33.7181584, longitude: 73.071358 },
+  );
+  await press(app, 'Continue');
+
+  // Offer: the fare scale suggests a fare per category; the offer stays in range.
+  expect(texts(app)).toContain('Offer your fare');
+  expect(texts(app)).toContain('Request taxi · PKR 1,380');
+  expect(texts(app)).toContain('PKR 1,750');
+  await tap(app, 'Comfort, 4 seats');
+  expect(texts(app)).toContain('Request taxi · PKR 1,750');
+  await tap(app, 'Economy, 4 seats');
+  await tap(app, 'Lower offer');
+  expect(texts(app)).toContain('Request taxi · PKR 1,280');
+  await press(app, 'Use suggested fare');
+  await tap(app, 'Raise offer');
+  expect(texts(app)).toContain('Request taxi · PKR 1,480');
+  await tap(app, 'Payment: JazzCash');
+  await press(app, 'Request taxi · PKR 1,480');
+
+  // Matching: driver replies arrive and the rider picks one.
+  expect(texts(app)).toContain('Finding drivers');
+  expect(texts(app)).toContain('Waiting for replies');
+  // Each reply schedules the next, so let them arrive one at a time.
+  for (let reply = 0; reply < 3; reply++) {
+    await wait(1000);
+  }
+  expect(texts(app)).toContain('3 offers');
+  expect(texts(app)).toContain('Counteroffer');
+  await tap(app, 'Choose Sara Malik');
+
+  expect(texts(app)).toContain('Driver on the way');
+  expect(texts(app)).toContain('Sara Malik arrives in about 6 min');
+  expect(texts(app)).toContain('PKR 1,530');
+  expect(texts(app)).toContain('JazzCash');
+  expect(texts(app)).toMatch(/Trip PIN \d{4}/);
+  await press(app, 'Back to home');
+  expect(texts(app)).toContain('Your ride');
+  expect(texts(app)).toContain('Lalkurti to Blue Area');
+
+  // Rental: required answers, then a return date after the start.
+  await tap(app, 'Car Rental');
+  expect(texts(app)).toContain('How it works');
+  await press(app, 'Request quote');
+  expect(texts(app)).toContain('Some answers need attention above.');
+  await tap(app, 'How will you travel?: Self-drive');
+  await tap(app, 'Vehicle category: Sedan');
+  await pickDate(app, 'Start date', daysFromNow(5));
+  await pickDate(app, 'Return date', daysFromNow(3));
+  await type(app, 'Pickup or delivery area', 'Saddar, Rawalpindi');
+  await press(app, 'Request quote');
+  expect(texts(app)).toContain(
+    'The return date must be on or after the start date.',
+  );
+  await pickDate(app, 'Return date', daysFromNow(7));
+  await press(app, 'Request quote');
+  expect(texts(app)).toContain('Request sent');
+  await press(app, 'View my bookings');
+  expect(texts(app)).toContain('Sedan · Self-drive');
+  expect(texts(app)).toContain('Quote requested');
+
+  // Wallet: the default payment method carries to the profile.
+  await press(app, 'Wallet');
+  expect(texts(app)).toContain('Recent activity');
+  await press(app, 'Easypaisa');
+  await press(app, 'Profile');
+  expect(texts(app)).toContain('Saved places');
+  expect(texts(app)).toContain('Easypaisa');
+
+  // Support: a lost-item case from Help and safety.
+  await tap(app, 'Help and safety');
+  expect(texts(app)).toContain('Emergency SOS');
+  await tap(app, 'Lost and found');
+  expect(texts(app)).toContain('Contact support');
+  await press(app, 'Send request');
+  expect(texts(app)).toContain('Tell us a little more, at least a sentence.');
+  await type(app, 'Message', 'Left a black umbrella on the back seat.');
+  await press(app, 'Send request');
+  expect(texts(app)).toMatch(/Case BC-\d+/);
+  await press(app, 'Done');
+  expect(texts(app)).toContain('Your cases');
+  expect(texts(app)).toContain('Lost item');
+  await tap(app, 'Go back');
+
+  await press(app, 'Sign out');
+  expect(texts(app)).toContain('How will you use Blisscars247?');
+}, 90000);

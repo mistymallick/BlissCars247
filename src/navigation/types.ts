@@ -5,6 +5,8 @@ import type {
 } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { Role } from '../config/roles';
+import type { RequestServiceId } from '../config/serviceRequests';
+import type { SavedPlaceId, SupportCategory } from '../passenger/types';
 
 export type AuthStackParamList = {
   Welcome: undefined;
@@ -13,8 +15,23 @@ export type AuthStackParamList = {
   Otp: { role: Role; phone: string; name?: string; isNewAccount: boolean };
 };
 
-export type PassengerStackParamList = {
+// Passengers: four tabs, with booking and help screens pushed over them.
+export type PassengerTabParamList = {
   PassengerHome: undefined;
+  PassengerBookings: undefined;
+  PassengerWallet: undefined;
+  PassengerProfile: undefined;
+};
+
+export type PassengerStackParamList = {
+  PassengerTabs: NavigatorScreenParams<PassengerTabParamList> | undefined;
+  TaxiRoute: { destination?: SavedPlaceId } | undefined;
+  TaxiOffer: undefined;
+  TaxiMatching: { bookingId: string };
+  TaxiTrip: { bookingId: string };
+  ServiceRequest: { service: RequestServiceId };
+  HelpSafety: undefined;
+  SupportRequest: { category?: SupportCategory } | undefined;
 };
 
 export type DriverStackParamList = {
@@ -57,3 +74,12 @@ export type DriverTabScreenProps<T extends keyof DriverTabParamList> =
 
 export type DriverAppScreenProps<T extends keyof DriverAppStackParamList> =
   NativeStackScreenProps<DriverAppStackParamList, T>;
+
+export type PassengerTabScreenProps<T extends keyof PassengerTabParamList> =
+  CompositeScreenProps<
+    BottomTabScreenProps<PassengerTabParamList, T>,
+    NativeStackScreenProps<PassengerStackParamList>
+  >;
+
+export type PassengerScreenProps<T extends keyof PassengerStackParamList> =
+  NativeStackScreenProps<PassengerStackParamList, T>;

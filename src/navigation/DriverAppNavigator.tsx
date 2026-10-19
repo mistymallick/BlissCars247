@@ -1,5 +1,4 @@
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { DriverAppProvider, useDriverApp } from '../driver/DriverAppContext';
@@ -13,16 +12,16 @@ import { JobDetailScreen } from '../screens/driver/JobDetailScreen';
 import { JobsScreen } from '../screens/driver/JobsScreen';
 import { PerformanceScreen } from '../screens/driver/PerformanceScreen';
 import { WarningsScreen } from '../screens/driver/WarningsScreen';
-import { colors } from '../theme/colors';
+import { tabBarScreenOptions, tabIcon } from './tabBar';
 import type { DriverAppStackParamList, DriverTabParamList } from './types';
 
 const Tab = createBottomTabNavigator<DriverTabParamList>();
 const Stack = createNativeStackNavigator<DriverAppStackParamList>();
 
-// Text tabs as in the wireframes, with a bar marking the active one.
-const renderIndicator = ({ focused }: { focused: boolean }) => (
-  <View style={[styles.indicator, focused && styles.indicatorActive]} />
-);
+const homeIcon = tabIcon('home');
+const jobsIcon = tabIcon('jobs');
+const earningsIcon = tabIcon('wallet');
+const profileIcon = tabIcon('profile');
 
 function DriverTabs() {
   const { driver, online, responses } = useDriverApp();
@@ -32,36 +31,30 @@ function DriverTabs() {
   );
 
   return (
-    <Tab.Navigator
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.textMuted,
-        tabBarLabelStyle: styles.label,
-        tabBarIcon: renderIndicator,
-        tabBarStyle: styles.bar,
-        tabBarBadgeStyle: styles.badge,
-      }}
-    >
+    <Tab.Navigator screenOptions={tabBarScreenOptions}>
       <Tab.Screen
         name="DriverHome"
         component={DriverHomeScreen}
-        options={{ title: 'Home' }}
+        options={{ title: 'Home', tabBarIcon: homeIcon }}
       />
       <Tab.Screen
         name="DriverJobs"
         component={JobsScreen}
-        options={{ title: 'Jobs', tabBarBadge: pending || undefined }}
+        options={{
+          title: 'Jobs',
+          tabBarIcon: jobsIcon,
+          tabBarBadge: pending || undefined,
+        }}
       />
       <Tab.Screen
         name="DriverEarnings"
         component={EarningsScreen}
-        options={{ title: 'Earnings' }}
+        options={{ title: 'Earnings', tabBarIcon: earningsIcon }}
       />
       <Tab.Screen
         name="DriverProfile"
         component={DriverProfileScreen}
-        options={{ title: 'Profile' }}
+        options={{ title: 'Profile', tabBarIcon: profileIcon }}
       />
     </Tab.Navigator>
   );
@@ -81,28 +74,3 @@ export function DriverAppNavigator() {
     </DriverAppProvider>
   );
 }
-
-const styles = StyleSheet.create({
-  bar: {
-    borderTopColor: colors.borderStrong,
-    backgroundColor: colors.background,
-  },
-  label: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  indicator: {
-    width: 22,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: 'transparent',
-  },
-  indicatorActive: {
-    backgroundColor: colors.primary,
-  },
-  badge: {
-    backgroundColor: colors.primary,
-    color: colors.white,
-    fontSize: 11,
-  },
-});

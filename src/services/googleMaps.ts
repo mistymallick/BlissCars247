@@ -28,6 +28,8 @@ export type Route = {
   points: LatLng[];
   distance: string;
   duration: string;
+  distanceMeters: number;
+  durationSeconds: number;
 };
 
 type Status = { status: string; error_message?: string };
@@ -129,7 +131,10 @@ export async function placeDetails(
 type DirectionsBody = {
   routes?: {
     overview_polyline: { points: string };
-    legs: { distance: { text: string }; duration: { text: string } }[];
+    legs: {
+      distance: { text: string; value: number };
+      duration: { text: string; value: number };
+    }[];
   }[];
 };
 
@@ -148,10 +153,13 @@ export async function drivingRoute(
   if (!route) {
     return null;
   }
+  const leg = route.legs[0];
   return {
     points: decodePolyline(route.overview_polyline.points),
-    distance: route.legs[0]?.distance.text ?? '',
-    duration: route.legs[0]?.duration.text ?? '',
+    distance: leg?.distance.text ?? '',
+    duration: leg?.duration.text ?? '',
+    distanceMeters: leg?.distance.value ?? 0,
+    durationSeconds: leg?.duration.value ?? 0,
   };
 }
 
