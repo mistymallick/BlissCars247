@@ -1,5 +1,6 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from './Text';
 import { serviceLabel } from '../config/driverRegistration';
 import type { Booking, BookingStatus } from '../passenger/types';
 import { colors } from '../theme/colors';
@@ -7,6 +8,7 @@ import { formatPkr } from '../utils/money';
 import { Icon } from './Icon';
 import { ServiceBadge } from './ServiceBadge';
 import { StatusPill, type Tone } from './StatusPill';
+import { fonts } from '../theme/typography';
 
 export const BOOKING_STATUS: Record<
   BookingStatus,
@@ -99,7 +101,6 @@ const styles = StyleSheet.create({
   },
   service: {
     fontSize: 13,
-    fontWeight: '700',
     color: colors.secondary,
   },
   when: {
@@ -110,7 +111,6 @@ const styles = StyleSheet.create({
   title: {
     marginTop: 12,
     fontSize: 15,
-    fontWeight: '600',
     color: colors.text,
   },
   detail: {
@@ -125,13 +125,12 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   amount: {
+    fontFamily: fonts.display,
     fontSize: 15,
-    fontWeight: '700',
     color: colors.text,
   },
   amountNote: {
     fontSize: 12,
-    fontWeight: '400',
     color: colors.textMuted,
   },
 });

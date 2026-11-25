@@ -1,6 +1,8 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from './Text';
 import { colors } from '../theme/colors';
+import { fonts } from '../theme/typography';
 
 type Props = {
   label: string;
@@ -42,9 +44,9 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
   },
   value: {
+    fontFamily: fonts.display,
     marginTop: 4,
     fontSize: 20,
-    fontWeight: '700',
     color: colors.secondary,
   },
   note: {

@@ -1,5 +1,6 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../../components/Text';
 import { AuthHeading } from '../../components/AuthHeading';
 import { Card } from '../../components/Card';
 import { Notice } from '../../components/Notice';
@@ -116,7 +117,6 @@ const styles = StyleSheet.create({
   },
   actionText: {
     fontSize: 14,
-    fontWeight: '700',
     color: colors.primary,
   },
 });

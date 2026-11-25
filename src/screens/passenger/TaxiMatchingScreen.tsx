@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../../components/Text';
 import { AuthHeading } from '../../components/AuthHeading';
 import { Button } from '../../components/Button';
 import { Icon } from '../../components/Icon';
@@ -13,6 +14,7 @@ import { sampleDriverOffers } from '../../passenger/sampleData';
 import type { DriverOffer } from '../../passenger/types';
 import { colors } from '../../theme/colors';
 import { formatPkr } from '../../utils/money';
+import { fonts } from '../../theme/typography';
 
 // Until the dispatch API exists, sample replies arrive at this pace.
 export const OFFER_ARRIVAL_MS = 900;
@@ -213,8 +215,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   avatarText: {
+    fontFamily: fonts.display,
     fontSize: 15,
-    fontWeight: '700',
     color: colors.white,
   },
   offerText: {
@@ -222,8 +224,8 @@ const styles = StyleSheet.create({
     marginHorizontal: 12,
   },
   driverName: {
+    fontFamily: fonts.display,
     fontSize: 15,
-    fontWeight: '700',
     color: colors.text,
   },
   ratingRow: {
@@ -240,8 +242,8 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
   },
   fare: {
+    fontFamily: fonts.display,
     fontSize: 17,
-    fontWeight: '700',
     color: colors.secondary,
   },
   offerBottom: {
@@ -264,7 +266,6 @@ const styles = StyleSheet.create({
   },
   chooseText: {
     fontSize: 14,
-    fontWeight: '700',
     color: colors.white,
   },
 });

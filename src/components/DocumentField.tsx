@@ -1,5 +1,6 @@
 import React from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from './Text';
 import { colors } from '../theme/colors';
 import type { PickedImage } from '../utils/pickImage';
 
@@ -83,7 +84,6 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 15,
-    fontWeight: '600',
     color: colors.text,
   },
   hint: {
@@ -101,7 +101,6 @@ const styles = StyleSheet.create({
   },
   actionText: {
     fontSize: 14,
-    fontWeight: '700',
     color: colors.primary,
   },
   error: {

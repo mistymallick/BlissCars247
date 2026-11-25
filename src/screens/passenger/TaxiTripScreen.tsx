@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
-import { Alert, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, Share, StyleSheet, View } from 'react-native';
+import { Text } from '../../components/Text';
 import { AuthHeading } from '../../components/AuthHeading';
 import { Button } from '../../components/Button';
 import { Card } from '../../components/Card';
@@ -14,6 +15,7 @@ import type { PassengerScreenProps } from '../../navigation/types';
 import { usePassengerApp } from '../../passenger/PassengerAppContext';
 import { colors } from '../../theme/colors';
 import { formatPkr } from '../../utils/money';
+import { fonts } from '../../theme/typography';
 
 function Action({
   icon,
@@ -214,8 +216,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   avatarText: {
+    fontFamily: fonts.display,
     fontSize: 17,
-    fontWeight: '700',
     color: colors.white,
   },
   driverText: {
@@ -223,8 +225,8 @@ const styles = StyleSheet.create({
     marginHorizontal: 12,
   },
   driverName: {
+    fontFamily: fonts.display,
     fontSize: 16,
-    fontWeight: '700',
     color: colors.text,
   },
   ratingRow: {
@@ -246,7 +248,6 @@ const styles = StyleSheet.create({
   },
   plateText: {
     fontSize: 14,
-    fontWeight: '700',
     color: colors.text,
     letterSpacing: 1,
   },
@@ -275,7 +276,6 @@ const styles = StyleSheet.create({
   },
   actionText: {
     fontSize: 14,
-    fontWeight: '700',
     color: colors.secondary,
   },
   actionTextDanger: {
@@ -283,13 +283,12 @@ const styles = StyleSheet.create({
   },
   pinLabel: {
     fontSize: 13,
-    fontWeight: '600',
     color: colors.onSecondaryMuted,
   },
   pin: {
+    fontFamily: fonts.display,
     marginTop: 4,
     fontSize: 36,
-    fontWeight: '700',
     letterSpacing: 4,
     color: colors.white,
   },

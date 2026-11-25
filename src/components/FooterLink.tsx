@@ -1,5 +1,6 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
+import { Text } from './Text';
 import { colors } from '../theme/colors';
 
 type Props = {
@@ -34,7 +35,6 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
   },
   action: {
-    fontWeight: '700',
     color: colors.primary,
   },
 });

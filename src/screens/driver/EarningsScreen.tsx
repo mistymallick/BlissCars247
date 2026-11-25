@@ -1,5 +1,6 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../../components/Text';
 import { AuthHeading } from '../../components/AuthHeading';
 import { Card } from '../../components/Card';
 import { DetailRow } from '../../components/DetailRow';
@@ -15,6 +16,7 @@ import { COMMISSION_STEPS } from '../../driver/scorecard';
 import { colors } from '../../theme/colors';
 import { formatWeekdayDate, nextWeekday } from '../../utils/date';
 import { formatPkr } from '../../utils/money';
+import { fonts } from '../../theme/typography';
 
 export function EarningsScreen() {
   const { driver, today, scores, tenureMonths, commission, bonus } =
@@ -137,13 +139,12 @@ export function EarningsScreen() {
 const styles = StyleSheet.create({
   payoutLabel: {
     fontSize: 13,
-    fontWeight: '600',
     color: colors.onSecondaryMuted,
   },
   payoutValue: {
+    fontFamily: fonts.display,
     marginTop: 4,
     fontSize: 34,
-    fontWeight: '700',
     color: colors.white,
   },
   payoutMeta: {
@@ -169,7 +170,6 @@ const styles = StyleSheet.create({
   },
   stepLabel: {
     fontSize: 14,
-    fontWeight: '700',
     color: colors.text,
   },
   stepQualifies: {
@@ -178,8 +178,8 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
   },
   stepShare: {
+    fontFamily: fonts.display,
     fontSize: 18,
-    fontWeight: '700',
     color: colors.secondary,
   },
   hint: {
@@ -205,7 +205,6 @@ const styles = StyleSheet.create({
   },
   jobTitle: {
     fontSize: 14,
-    fontWeight: '600',
     color: colors.text,
   },
   jobMeta: {
@@ -216,7 +215,6 @@ const styles = StyleSheet.create({
   },
   jobAmount: {
     fontSize: 14,
-    fontWeight: '700',
     color: colors.text,
   },
 });

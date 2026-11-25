@@ -1,12 +1,6 @@
 import React from 'react';
-import {
-  Alert,
-  Linking,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Alert, Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../../components/Text';
 import { AuthHeading } from '../../components/AuthHeading';
 import { Card } from '../../components/Card';
 import { Icon, type IconName } from '../../components/Icon';
@@ -19,6 +13,7 @@ import type { PassengerScreenProps } from '../../navigation/types';
 import { usePassengerApp } from '../../passenger/PassengerAppContext';
 import type { SupportCategory } from '../../passenger/types';
 import { colors } from '../../theme/colors';
+import { fonts } from '../../theme/typography';
 
 const TOPICS: { category: SupportCategory; label: string; icon: IconName }[] = [
   { category: 'safety', label: 'Report a safety issue', icon: 'safety' },
@@ -135,8 +130,8 @@ const styles = StyleSheet.create({
     marginLeft: 14,
   },
   sosTitle: {
+    fontFamily: fonts.display,
     fontSize: 18,
-    fontWeight: '700',
     color: colors.white,
   },
   sosNote: {
@@ -159,12 +154,10 @@ const styles = StyleSheet.create({
   topicLabel: {
     flex: 1,
     fontSize: 15,
-    fontWeight: '600',
     color: colors.text,
   },
   caseCategory: {
     fontSize: 13,
-    fontWeight: '600',
     color: colors.text,
   },
   caseMessage: {

@@ -1,6 +1,8 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from './Text';
 import { colors } from '../theme/colors';
+import { fonts } from '../theme/typography';
 
 type Props = {
   title: string;
@@ -66,8 +68,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   title: {
+    fontFamily: fonts.display,
     fontSize: 16,
-    fontWeight: '700',
     color: colors.secondary,
   },
   description: {

@@ -1,5 +1,6 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../../components/Text';
 import { AuthHeading } from '../../components/AuthHeading';
 import { Card } from '../../components/Card';
 import { Notice } from '../../components/Notice';
@@ -10,6 +11,7 @@ import { PAYMENT_METHODS } from '../../config/payments';
 import { usePassengerApp } from '../../passenger/PassengerAppContext';
 import { colors } from '../../theme/colors';
 import { formatPkr } from '../../utils/money';
+import { fonts } from '../../theme/typography';
 
 export function WalletScreen() {
   const { data, paymentMethod, setPaymentMethod } = usePassengerApp();
@@ -78,13 +80,12 @@ export function WalletScreen() {
 const styles = StyleSheet.create({
   balanceLabel: {
     fontSize: 13,
-    fontWeight: '600',
     color: colors.onSecondaryMuted,
   },
   balance: {
+    fontFamily: fonts.display,
     marginTop: 4,
     fontSize: 34,
-    fontWeight: '700',
     color: colors.white,
   },
   balanceNote: {
@@ -109,7 +110,6 @@ const styles = StyleSheet.create({
   },
   entryLabel: {
     fontSize: 14,
-    fontWeight: '600',
     color: colors.text,
   },
   entryWhen: {
@@ -119,7 +119,6 @@ const styles = StyleSheet.create({
   },
   entryAmount: {
     fontSize: 14,
-    fontWeight: '700',
     color: colors.text,
   },
 });

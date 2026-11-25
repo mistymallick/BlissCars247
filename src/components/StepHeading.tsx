@@ -1,6 +1,8 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from './Text';
 import { colors } from '../theme/colors';
+import { fonts } from '../theme/typography';
 
 type Props = {
   step: number;
@@ -37,7 +39,6 @@ const styles = StyleSheet.create({
   },
   step: {
     fontSize: 12,
-    fontWeight: '700',
     color: colors.primary,
   },
   bar: {
@@ -56,8 +57,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
   },
   title: {
+    fontFamily: fonts.display,
     fontSize: 28,
-    fontWeight: '700',
     color: colors.secondary,
   },
   subtitle: {

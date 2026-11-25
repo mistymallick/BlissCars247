@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { Text } from '../../components/Text';
 import { AuthHeading } from '../../components/AuthHeading';
 import { Button } from '../../components/Button';
 import { MapPreview } from '../../components/MapPreview';
@@ -12,6 +13,7 @@ import { usePassengerApp } from '../../passenger/PassengerAppContext';
 import type { PlaceStop } from '../../passenger/types';
 import { drivingRoute, type Route } from '../../services/googleMaps';
 import { colors } from '../../theme/colors';
+import { fonts } from '../../theme/typography';
 
 type RouteState =
   | { status: 'idle' }
@@ -217,8 +219,8 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
   },
   summary: {
+    fontFamily: fonts.display,
     fontSize: 15,
-    fontWeight: '700',
     color: colors.secondary,
   },
 });

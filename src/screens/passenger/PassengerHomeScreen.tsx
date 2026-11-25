@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../../components/Text';
 import type { LatLng } from 'react-native-maps';
 import { BookingCard } from '../../components/BookingCard';
 import { Card } from '../../components/Card';
@@ -19,6 +20,7 @@ import {
 import type { Booking } from '../../passenger/types';
 import { colors } from '../../theme/colors';
 import { requestLocationPermission } from '../../utils/locationPermission';
+import { fonts } from '../../theme/typography';
 
 const TAGLINES: Record<ServiceId, string> = {
   taxi: 'Offer your fare, pick your driver',
@@ -195,8 +197,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   greeting: {
+    fontFamily: fonts.display,
     fontSize: 22,
-    fontWeight: '700',
     color: colors.secondary,
   },
   subtitle: {
@@ -214,8 +216,8 @@ const styles = StyleSheet.create({
     marginLeft: 12,
   },
   avatarText: {
+    fontFamily: fonts.display,
     fontSize: 15,
-    fontWeight: '700',
     color: colors.white,
   },
   search: {
@@ -231,9 +233,9 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   searchText: {
+    fontFamily: fonts.display,
     flex: 1,
     fontSize: 17,
-    fontWeight: '700',
     color: colors.text,
   },
   searchHint: {
@@ -259,9 +261,9 @@ const styles = StyleSheet.create({
     padding: 14,
   },
   tileLabel: {
+    fontFamily: fonts.display,
     marginTop: 10,
     fontSize: 15,
-    fontWeight: '700',
     color: colors.secondary,
   },
   tileText: {
@@ -277,7 +279,6 @@ const styles = StyleSheet.create({
   },
   linkText: {
     fontSize: 14,
-    fontWeight: '700',
     color: colors.primary,
   },
   cardText: {

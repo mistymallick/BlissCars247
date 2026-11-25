@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../../components/Text';
 import { AuthHeading } from '../../components/AuthHeading';
 import { Button } from '../../components/Button';
 import { Card } from '../../components/Card';
@@ -208,7 +209,6 @@ const styles = StyleSheet.create({
   },
   linkText: {
     fontSize: 14,
-    fontWeight: '700',
     color: colors.primary,
   },
   step: {
@@ -238,7 +238,6 @@ const styles = StyleSheet.create({
   },
   stepNumberText: {
     fontSize: 13,
-    fontWeight: '700',
     color: colors.textMuted,
   },
   stepReachedText: {

@@ -1,6 +1,8 @@
 import React, { useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Text } from './Text';
 import { colors } from '../theme/colors';
+import { fonts } from '../theme/typography';
 
 type Props = {
   value: string;
@@ -68,8 +70,8 @@ const styles = StyleSheet.create({
     borderColor: colors.secondary,
   },
   digit: {
+    fontFamily: fonts.display,
     fontSize: 22,
-    fontWeight: '700',
     color: colors.text,
   },
   hiddenInput: {

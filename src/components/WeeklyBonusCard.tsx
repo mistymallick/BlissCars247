@@ -1,11 +1,13 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from './Text';
 import type { WeeklyBonus } from '../driver/scorecard';
 import { colors } from '../theme/colors';
 import { formatPkr } from '../utils/money';
 import { Card } from './Card';
 import { Meter } from './Meter';
 import { StatusPill } from './StatusPill';
+import { fonts } from '../theme/typography';
 
 export function WeeklyBonusCard({ bonus }: { bonus: WeeklyBonus }) {
   const remaining = Math.max(0, bonus.target - bonus.rides);
@@ -65,8 +67,8 @@ export function WeeklyBonusCard({ bonus }: { bonus: WeeklyBonus }) {
 
 const styles = StyleSheet.create({
   amount: {
+    fontFamily: fonts.display,
     fontSize: 15,
-    fontWeight: '700',
     color: colors.text,
   },
   progressRow: {
@@ -76,8 +78,8 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   count: {
+    fontFamily: fonts.display,
     fontSize: 15,
-    fontWeight: '700',
     color: colors.text,
   },
   text: {

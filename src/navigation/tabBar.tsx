@@ -2,13 +2,14 @@ import React from 'react';
 import type { BottomTabNavigationOptions } from '@react-navigation/bottom-tabs';
 import { Icon, type IconName } from '../components/Icon';
 import { colors } from '../theme/colors';
+import { fonts } from '../theme/typography';
 
 // Tab bar look shared by the passenger and driver apps.
 export const tabBarScreenOptions: BottomTabNavigationOptions = {
   headerShown: false,
   tabBarActiveTintColor: colors.primary,
   tabBarInactiveTintColor: colors.textMuted,
-  tabBarLabelStyle: { fontSize: 12, fontWeight: '700' },
+  tabBarLabelStyle: { fontSize: 12, fontFamily: fonts.body },
   tabBarStyle: {
     borderTopColor: colors.borderStrong,
     backgroundColor: colors.background,

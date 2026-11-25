@@ -1,5 +1,6 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from './Text';
 import { colors } from '../theme/colors';
 
 type Props = {
@@ -44,7 +45,6 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
   },
   labelStrong: {
-    fontWeight: '700',
     color: colors.text,
   },
   value: {
@@ -52,7 +52,6 @@ const styles = StyleSheet.create({
     maxWidth: '62%',
     textAlign: 'right',
     fontSize: 14,
-    fontWeight: '700',
     color: colors.text,
   },
   valueStrong: {

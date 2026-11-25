@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { Text } from '../../components/Text';
 import { AuthHeading } from '../../components/AuthHeading';
 import { Button } from '../../components/Button';
 import { ChoiceGroup } from '../../components/ChoiceGroup';
@@ -110,7 +111,6 @@ const styles = StyleSheet.create({
   urgent: {
     marginLeft: 4,
     fontSize: 13,
-    fontWeight: '600',
     color: colors.errorInk,
   },
 });

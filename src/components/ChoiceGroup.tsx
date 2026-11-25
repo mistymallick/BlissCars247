@@ -1,5 +1,6 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from './Text';
 import type { Option } from '../config/driverRegistration';
 import { colors } from '../theme/colors';
 
@@ -55,7 +56,6 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 14,
-    fontWeight: '600',
     color: colors.text,
     marginBottom: 8,
   },
@@ -79,7 +79,6 @@ const styles = StyleSheet.create({
   },
   chipText: {
     fontSize: 14,
-    fontWeight: '600',
     color: colors.text,
   },
   chipTextActive: {

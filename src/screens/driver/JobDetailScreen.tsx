@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../../components/Text';
 import { AuthHeading } from '../../components/AuthHeading';
 import { Button } from '../../components/Button';
 import { Card } from '../../components/Card';
@@ -17,6 +18,7 @@ import { type Job, validateCounter } from '../../driver/jobs';
 import type { DriverAppScreenProps } from '../../navigation/types';
 import { colors } from '../../theme/colors';
 import { formatPkr } from '../../utils/money';
+import { fonts } from '../../theme/typography';
 
 const HEADINGS: Record<Job['kind'], { title: string; subtitle: string }> = {
   offer: {
@@ -270,8 +272,8 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   title: {
+    fontFamily: fonts.display,
     fontSize: 18,
-    fontWeight: '700',
     color: colors.secondary,
   },
   when: {
@@ -293,8 +295,8 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
   },
   pay: {
+    fontFamily: fonts.display,
     fontSize: 24,
-    fontWeight: '700',
     color: colors.text,
   },
   hint: {

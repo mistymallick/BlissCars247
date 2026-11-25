@@ -1,12 +1,8 @@
 import React from 'react';
-import {
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-  type ViewStyle,
-} from 'react-native';
+import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
+import { Text } from './Text';
 import { colors } from '../theme/colors';
+import { fonts } from '../theme/typography';
 
 type Props = {
   children: React.ReactNode;
@@ -101,9 +97,9 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   title: {
+    fontFamily: fonts.display,
     flexShrink: 1,
     fontSize: 15,
-    fontWeight: '700',
     color: colors.secondary,
   },
   titleBrand: {

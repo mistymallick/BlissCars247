@@ -2,13 +2,14 @@ import React, { useState } from 'react';
 import {
   type StyleProp,
   StyleSheet,
-  Text,
   TextInput,
   type TextInputProps,
   View,
   type ViewStyle,
 } from 'react-native';
+import { Text } from './Text';
 import { colors } from '../theme/colors';
+import { fonts } from '../theme/typography';
 
 type Props = TextInputProps & {
   label: string;
@@ -87,8 +88,8 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   input: {
+    fontFamily: fonts.body,
     fontSize: 16,
-    fontWeight: '600',
     color: colors.text,
     padding: 0,
     minHeight: 26,

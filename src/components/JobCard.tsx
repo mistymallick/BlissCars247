@@ -1,10 +1,12 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from './Text';
 import { serviceLabel } from '../config/driverRegistration';
 import type { Job, JobResponse } from '../driver/jobs';
 import { colors } from '../theme/colors';
 import { formatPkr } from '../utils/money';
 import { StatusPill } from './StatusPill';
+import { fonts } from '../theme/typography';
 
 type Props = {
   job: Job;
@@ -85,12 +87,11 @@ const styles = StyleSheet.create({
   },
   when: {
     fontSize: 12,
-    fontWeight: '600',
     color: colors.textMuted,
   },
   title: {
+    fontFamily: fonts.display,
     fontSize: 16,
-    fontWeight: '700',
     color: colors.secondary,
   },
   summary: {
@@ -111,7 +112,6 @@ const styles = StyleSheet.create({
     flex: 1,
     marginRight: 12,
     fontSize: 13,
-    fontWeight: '600',
     color: colors.textMuted,
   },
   statusWaiting: {
@@ -125,8 +125,8 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
   },
   payValue: {
+    fontFamily: fonts.display,
     fontSize: 16,
-    fontWeight: '700',
     color: colors.text,
   },
 });

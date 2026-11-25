@@ -1,5 +1,6 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../../components/Text';
 import { AuthHeading } from '../../components/AuthHeading';
 import { BandPill, bandTone, formatPoints } from '../../components/BandPill';
 import { Card } from '../../components/Card';
@@ -16,6 +17,7 @@ import {
 import type { DriverAppScreenProps } from '../../navigation/types';
 import { colors } from '../../theme/colors';
 import { formatMonthKey } from '../../utils/date';
+import { fonts } from '../../theme/typography';
 
 const RESULTS: Record<MetricResult, { label: string; tone: Tone }> = {
   met: { label: 'Target met', tone: 'success' },
@@ -155,14 +157,14 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   score: {
+    fontFamily: fonts.display,
     fontSize: 52,
-    fontWeight: '700',
     color: colors.secondary,
   },
   max: {
+    fontFamily: fonts.display,
     marginLeft: 6,
     fontSize: 18,
-    fontWeight: '600',
     color: colors.textMuted,
   },
   heroBand: {
@@ -172,7 +174,6 @@ const styles = StyleSheet.create({
   outcome: {
     marginTop: 12,
     fontSize: 14,
-    fontWeight: '600',
     color: colors.text,
   },
   advice: {
@@ -183,7 +184,6 @@ const styles = StyleSheet.create({
   },
   points: {
     fontSize: 14,
-    fontWeight: '700',
     color: colors.text,
   },
   metricRow: {
@@ -193,8 +193,8 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   metricValue: {
+    fontFamily: fonts.display,
     fontSize: 18,
-    fontWeight: '700',
     color: colors.text,
   },
   measure: {
@@ -219,7 +219,6 @@ const styles = StyleSheet.create({
   },
   bandLabel: {
     fontSize: 14,
-    fontWeight: '700',
     color: colors.text,
   },
   bandOutcome: {
@@ -241,9 +240,9 @@ const styles = StyleSheet.create({
     color: colors.text,
   },
   monthScore: {
+    fontFamily: fonts.display,
     marginRight: 12,
     fontSize: 15,
-    fontWeight: '700',
     color: colors.text,
   },
   footnote: {

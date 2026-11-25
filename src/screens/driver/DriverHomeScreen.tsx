@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { StyleSheet, Switch, Text, View } from 'react-native';
+import { StyleSheet, Switch, View } from 'react-native';
+import { Text } from '../../components/Text';
 import { BandPill, bandTone, formatPoints } from '../../components/BandPill';
 import { Card } from '../../components/Card';
 import { DetailRow } from '../../components/DetailRow';
@@ -26,6 +27,7 @@ import {
 } from '../../utils/date';
 import { requestLocationPermission } from '../../utils/locationPermission';
 import { formatPkr } from '../../utils/money';
+import { fonts } from '../../theme/typography';
 
 const formatMinutes = (minutes: number) =>
   `${Math.floor(minutes / 60)} h ${minutes % 60} m`;
@@ -270,8 +272,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   greeting: {
+    fontFamily: fonts.display,
     fontSize: 22,
-    fontWeight: '700',
     color: colors.secondary,
   },
   vehicle: {
@@ -289,8 +291,8 @@ const styles = StyleSheet.create({
     marginLeft: 12,
   },
   avatarText: {
+    fontFamily: fonts.display,
     fontSize: 15,
-    fontWeight: '700',
     color: colors.white,
   },
   statusRow: {
@@ -313,8 +315,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.success,
   },
   statusTitle: {
+    fontFamily: fonts.display,
     fontSize: 18,
-    fontWeight: '700',
     color: colors.text,
   },
   statusText: {
@@ -326,7 +328,6 @@ const styles = StyleSheet.create({
   breakText: {
     marginTop: 6,
     fontSize: 12,
-    fontWeight: '600',
   },
   onBrand: {
     color: colors.white,
@@ -340,14 +341,13 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   score: {
+    fontFamily: fonts.display,
     fontSize: 40,
-    fontWeight: '700',
     color: colors.secondary,
   },
   scoreMax: {
     marginLeft: 4,
     fontSize: 16,
-    fontWeight: '600',
     color: colors.textMuted,
   },
   scoreNote: {
@@ -367,8 +367,8 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   payout: {
+    fontFamily: fonts.display,
     fontSize: 26,
-    fontWeight: '700',
     color: colors.secondary,
   },
 });

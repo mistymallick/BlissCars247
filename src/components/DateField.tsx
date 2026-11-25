@@ -1,18 +1,13 @@
 import React, { useState } from 'react';
-import {
-  Modal,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from './Text';
 import DateTimePicker, {
   DateTimePickerAndroid,
 } from '@react-native-community/datetimepicker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../theme/colors';
 import { formatDate, parseDate, toDdMmYyyy } from '../utils/date';
+import { fonts } from '../theme/typography';
 
 type Props = {
   label: string;
@@ -188,13 +183,11 @@ const styles = StyleSheet.create({
   },
   value: {
     fontSize: 16,
-    fontWeight: '600',
     color: colors.text,
     minHeight: 26,
     lineHeight: 26,
   },
   placeholder: {
-    fontWeight: '400',
     color: colors.textMuted,
   },
   calendar: {
@@ -235,10 +228,10 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.borderStrong,
   },
   sheetTitle: {
+    fontFamily: fonts.display,
     flexShrink: 1,
     marginHorizontal: 12,
     fontSize: 15,
-    fontWeight: '700',
     color: colors.secondary,
     textAlign: 'center',
   },
@@ -247,8 +240,8 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
   },
   done: {
+    fontFamily: fonts.display,
     fontSize: 16,
-    fontWeight: '700',
     color: colors.primary,
   },
 });

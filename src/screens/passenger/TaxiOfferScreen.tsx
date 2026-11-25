@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../../components/Text';
 import { AuthHeading } from '../../components/AuthHeading';
 import { Button } from '../../components/Button';
 import { Card } from '../../components/Card';
@@ -23,6 +24,7 @@ import { usePassengerApp } from '../../passenger/PassengerAppContext';
 import type { PaymentMethodId } from '../../passenger/types';
 import { colors } from '../../theme/colors';
 import { formatPkr } from '../../utils/money';
+import { fonts } from '../../theme/typography';
 
 function Stepper({
   icon,
@@ -261,7 +263,6 @@ const styles = StyleSheet.create({
   stopText: {
     flex: 1,
     fontSize: 14,
-    fontWeight: '600',
     color: colors.text,
   },
   routeMeta: {
@@ -288,8 +289,8 @@ const styles = StyleSheet.create({
     marginHorizontal: 12,
   },
   categoryLabel: {
+    fontFamily: fonts.display,
     fontSize: 15,
-    fontWeight: '700',
     color: colors.secondary,
   },
   categoryDescription: {
@@ -298,8 +299,8 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
   },
   categoryFare: {
+    fontFamily: fonts.display,
     fontSize: 15,
-    fontWeight: '700',
     color: colors.text,
   },
   offerRow: {
@@ -324,8 +325,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   offer: {
+    fontFamily: fonts.display,
     fontSize: 28,
-    fontWeight: '700',
     color: colors.secondary,
   },
   reset: {
@@ -334,7 +335,6 @@ const styles = StyleSheet.create({
   },
   resetText: {
     fontSize: 14,
-    fontWeight: '700',
     color: colors.primary,
   },
 });
