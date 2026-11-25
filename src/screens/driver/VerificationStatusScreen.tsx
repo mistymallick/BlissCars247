@@ -1,12 +1,15 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../../components/Text';
 import { useAuth } from '../../auth/AuthContext';
 import { AuthHeading } from '../../components/AuthHeading';
 import { Button } from '../../components/Button';
+import { Notice } from '../../components/Notice';
 import { Screen } from '../../components/Screen';
 import { SectionTitle } from '../../components/SectionTitle';
 import { useDriverRegistration } from '../../driver/RegistrationContext';
 import { colors } from '../../theme/colors';
+import { fonts } from '../../theme/typography';
 
 const STAGES = ['Submitted', 'Checked', 'Approved'];
 
@@ -18,7 +21,8 @@ const NEXT_STEPS = [
 
 export function VerificationStatusScreen() {
   const { signOut } = useAuth();
-  const { draft } = useDriverRegistration();
+  const { draft, driver } = useDriverRegistration();
+  const rejected = driver?.status === 'rejected';
 
   const checks = [
     { label: 'Identity', status: 'Received' },
@@ -31,12 +35,21 @@ export function VerificationStatusScreen() {
 
   return (
     <Screen
-      footer={<Button title="Sign out" variant="outline" onPress={signOut} />}
+      footer={
+        <Button title="Sign out" variant="outline" onPress={() => signOut()} />
+      }
     >
       <AuthHeading
         title="Verification status"
         subtitle="Your registration was submitted. You can go online once every check is approved."
       />
+      {rejected ? (
+        <Notice tone="error">
+          Your registration was not approved.
+          {driver?.status_reason ? ` ${driver.status_reason}` : ''} Contact
+          Blisscars247 support to find out what to do next.
+        </Notice>
+      ) : null}
       <View style={styles.stages}>
         {STAGES.map((stage, index) => (
           <View key={stage} style={styles.stage}>
@@ -101,8 +114,8 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
   },
   rowStatus: {
+    fontFamily: fonts.display,
     fontSize: 15,
-    fontWeight: '700',
     color: colors.text,
   },
   next: {

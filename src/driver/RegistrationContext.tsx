@@ -5,6 +5,8 @@ import React, {
   useMemo,
   useState,
 } from 'react';
+import { updateDriverProfile } from '../api/profile';
+import type { Driver, DriverCity, DriverProfileUpdate } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import type {
   District,
@@ -14,12 +16,16 @@ import type {
   ServiceId,
 } from '../config/driverRegistration';
 import type { PickedImage } from '../utils/pickImage';
+import { profileDraft } from './profile';
 
 export type RegistrationDraft = {
   fullName: string;
   cnic: string;
+  // Masked CNIC already saved, e.g. "*****-*******-1": a blank CNIC keeps it.
+  cnicOnFile: string | null;
   dateOfBirth: string;
   address: string;
+  city: DriverCity | null;
   emergencyName: string;
   emergencyPhone: string;
   identityConsent: boolean;
@@ -37,6 +43,8 @@ export type RegistrationDraft = {
   payoutMethod: PayoutMethod | null;
   payoutTitle: string;
   payoutAccount: string;
+  // Last four digits of the saved account: a blank account number keeps it.
+  payoutAccountOnFile: string | null;
 
   ownsVehicle: boolean | null;
   vehicleModel: string;
@@ -52,19 +60,25 @@ export type RegistrationDraft = {
 };
 
 type RegistrationContextValue = {
+  // The driver account as the server last returned it.
+  driver: Driver | null;
   draft: RegistrationDraft;
   submitted: boolean;
   update: (patch: Partial<RegistrationDraft>) => void;
+  // Saves to the driver profile API and refreshes the account.
+  saveProfile: (update: DriverProfileUpdate) => Promise<void>;
   setDocument: (id: DocumentId, image: PickedImage) => void;
   setExpiry: (id: DocumentId, expiry: string) => void;
   submit: () => void;
 };
 
-const emptyDraft = (fullName: string): RegistrationDraft => ({
-  fullName,
+const emptyDraft = (): RegistrationDraft => ({
+  fullName: '',
   cnic: '',
+  cnicOnFile: null,
   dateOfBirth: '',
   address: '',
+  city: null,
   emergencyName: '',
   emergencyPhone: '',
   identityConsent: false,
@@ -80,6 +94,7 @@ const emptyDraft = (fullName: string): RegistrationDraft => ({
   payoutMethod: null,
   payoutTitle: '',
   payoutAccount: '',
+  payoutAccountOnFile: null,
   ownsVehicle: null,
   vehicleModel: '',
   vehicleYear: '',
@@ -96,20 +111,35 @@ const RegistrationContext = createContext<RegistrationContextValue | null>(
   null,
 );
 
-// The draft lives in memory only until the onboarding API and storage exist.
+// Personal details and payout are saved to the driver profile API as each
+// step is completed. Licence, references, vehicle and documents stay in
+// memory until their API exists.
 export function DriverRegistrationProvider({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const { session } = useAuth();
-  const [draft, setDraft] = useState(() => emptyDraft(session?.name ?? ''));
-  const [submitted, setSubmitted] = useState(false);
+  const { session, setAccount } = useAuth();
+  const driver = session?.account.type === 'driver' ? session.account : null;
+  const [draft, setDraft] = useState(() => ({
+    ...emptyDraft(),
+    ...profileDraft(driver),
+  }));
+  // A completed profile went through these steps at an earlier sign-in.
+  const [submitted, setSubmitted] = useState(
+    () => !!driver && driver.status !== 'profile_incomplete',
+  );
 
   const update = useCallback(
     (patch: Partial<RegistrationDraft>) =>
       setDraft(prev => ({ ...prev, ...patch })),
     [],
+  );
+  const saveProfile = useCallback(
+    async (profile: DriverProfileUpdate) => {
+      setAccount(await updateDriverProfile(profile));
+    },
+    [setAccount],
   );
   const setDocument = useCallback(
     (id: DocumentId, image: PickedImage) =>
@@ -131,8 +161,26 @@ export function DriverRegistrationProvider({
   const submit = useCallback(() => setSubmitted(true), []);
 
   const value = useMemo(
-    () => ({ draft, submitted, update, setDocument, setExpiry, submit }),
-    [draft, submitted, update, setDocument, setExpiry, submit],
+    () => ({
+      driver,
+      draft,
+      submitted,
+      update,
+      saveProfile,
+      setDocument,
+      setExpiry,
+      submit,
+    }),
+    [
+      driver,
+      draft,
+      submitted,
+      update,
+      saveProfile,
+      setDocument,
+      setExpiry,
+      submit,
+    ],
   );
 
   return (

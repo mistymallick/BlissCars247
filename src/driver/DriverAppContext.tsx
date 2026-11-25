@@ -7,6 +7,7 @@ import React, {
 } from 'react';
 import { useAuth } from '../auth/AuthContext';
 import { wholeMonthsBetween } from '../utils/date';
+import { normalizePkMobile } from '../utils/phone';
 import type { PickedImage } from '../utils/pickImage';
 import { type DriverDocument, isLapsed } from './documents';
 import type { JobResponse, JobResponses } from './jobs';
@@ -46,8 +47,13 @@ const DriverAppContext = createContext<DriverAppValue | null>(null);
 // Approved-driver state lives in memory only until the driver API exists.
 export function DriverAppProvider({ children }: { children: React.ReactNode }) {
   const { session } = useAuth();
+  const account = session?.account;
   const [today] = useState(() => new Date());
-  const driver = useMemo(() => sampleDriverData(today), [today]);
+  // Sample jobs, scores and documents until the driver API serves them.
+  const driver = useMemo(() => {
+    const sample = sampleDriverData(today);
+    return account?.name ? { ...sample, name: account.name } : sample;
+  }, [today, account?.name]);
   const [onlineChoice, setOnline] = useState(true);
   const [responses, setResponses] = useState<JobResponses>({});
   const [renewals, setRenewals] = useState<
@@ -104,7 +110,7 @@ export function DriverAppProvider({ children }: { children: React.ReactNode }) {
     () => ({
       today,
       driver,
-      phone: session?.phone ?? '',
+      phone: normalizePkMobile(account?.phone ?? '') ?? '',
       online,
       blockingDocuments,
       setOnline,
@@ -122,7 +128,7 @@ export function DriverAppProvider({ children }: { children: React.ReactNode }) {
     [
       today,
       driver,
-      session?.phone,
+      account?.phone,
       online,
       blockingDocuments,
       responses,

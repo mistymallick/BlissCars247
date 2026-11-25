@@ -2,17 +2,21 @@ import React from 'react';
 import { useAuth } from '../../../auth/AuthContext';
 import { AgreementCheckbox } from '../../../components/AgreementCheckbox';
 import { Button } from '../../../components/Button';
+import { ChoiceGroup } from '../../../components/ChoiceGroup';
 import { DateField } from '../../../components/DateField';
 import { FooterLink } from '../../../components/FooterLink';
+import { Notice } from '../../../components/Notice';
 import { PlaceField } from '../../../components/PlaceField';
 import { Screen } from '../../../components/Screen';
 import { SectionTitle } from '../../../components/SectionTitle';
 import { StepHeading } from '../../../components/StepHeading';
 import { TextField } from '../../../components/TextField';
 import {
+  CITIES,
   MIN_DRIVER_AGE,
   REGISTRATION_STEPS,
 } from '../../../config/driverRegistration';
+import { personalUpdate } from '../../../driver/profile';
 import { useStepForm } from '../../../driver/useStepForm';
 import { validatePersonal } from '../../../driver/validation';
 import type { DriverScreenProps } from '../../../navigation/types';
@@ -22,11 +26,12 @@ export function PersonalDetailsScreen({
   navigation,
 }: DriverScreenProps<'RegistrationPersonal'>) {
   const { signOut } = useAuth();
-  const { draft, errors, change, check } = useStepForm(validatePersonal);
+  const { draft, errors, change, checkAndSave, saving, formError } =
+    useStepForm(validatePersonal);
   const today = new Date();
 
-  const next = () => {
-    if (check()) {
+  const next = async () => {
+    if (await checkAndSave(personalUpdate)) {
       navigation.navigate('RegistrationLicence');
     }
   };
@@ -35,11 +40,12 @@ export function PersonalDetailsScreen({
     <Screen
       footer={
         <>
-          <Button title="Continue" onPress={next} />
+          {formError ? <Notice tone="error">{formError}</Notice> : null}
+          <Button title="Continue" loading={saving} onPress={next} />
           <FooterLink
             prompt="Not ready yet?"
             action="Sign out"
-            onPress={signOut}
+            onPress={() => signOut()}
           />
         </>
       }
@@ -62,7 +68,11 @@ export function PersonalDetailsScreen({
       />
       <TextField
         label="CNIC number"
-        placeholder="12345-1234567-1"
+        placeholder={
+          draft.cnicOnFile
+            ? `${draft.cnicOnFile} saved · leave blank to keep`
+            : '12345-1234567-1'
+        }
         keyboardType="number-pad"
         maxLength={15}
         value={draft.cnic}
@@ -86,6 +96,13 @@ export function PersonalDetailsScreen({
         value={draft.address}
         error={errors.address}
         onChangeText={address => change({ address })}
+      />
+      <ChoiceGroup
+        label="City"
+        options={CITIES}
+        selected={draft.city ? [draft.city] : []}
+        error={errors.city}
+        onSelect={city => change({ city })}
       />
 
       <SectionTitle

@@ -10,6 +10,7 @@ import type { LatLng } from 'react-native-maps';
 import { useAuth } from '../auth/AuthContext';
 import type { ServiceId } from '../config/driverRegistration';
 import type { Route } from '../services/googleMaps';
+import { normalizePkMobile } from '../utils/phone';
 import { type PassengerData, samplePassengerData } from './sampleData';
 import type {
   Booking,
@@ -157,8 +158,8 @@ export function PassengerAppProvider({
   const value = useMemo(
     () => ({
       data,
-      name: session?.name ?? data.name,
-      phone: session?.phone ?? '',
+      name: session?.account.name || data.name,
+      phone: normalizePkMobile(session?.account.phone ?? '') ?? '',
       currentLocation,
       setCurrentLocation,
       draft,
@@ -175,8 +176,8 @@ export function PassengerAppProvider({
     }),
     [
       data,
-      session?.name,
-      session?.phone,
+      session?.account.name,
+      session?.account.phone,
       currentLocation,
       draft,
       updateDraft,

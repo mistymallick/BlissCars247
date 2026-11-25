@@ -1,3 +1,5 @@
+import type { DriverCity } from '../api/types';
+
 export type Option<T extends string> = { id: T; label: string };
 
 export type District = 'ict' | 'rawalpindi';
@@ -19,6 +21,12 @@ export const MIN_DRIVER_AGE = 18;
 
 // Licences and vehicle papers are issued for at most this many years ahead.
 export const MAX_VALIDITY_YEARS = 10;
+
+// Where the driver lives, as the API names it.
+export const CITIES: Option<DriverCity>[] = [
+  { id: 'Islamabad', label: 'Islamabad' },
+  { id: 'Rawalpindi', label: 'Rawalpindi' },
+];
 
 export const DISTRICTS: Option<District>[] = [
   { id: 'ict', label: 'Islamabad (ICT)' },

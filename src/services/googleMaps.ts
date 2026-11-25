@@ -5,6 +5,7 @@ import {
   PLACES_COUNTRY,
   SERVICE_AREA_CENTER,
 } from '../config/googleMaps';
+import { uuidV4 } from '../utils/uuid';
 
 // Google Maps Platform web services: Places Autocomplete, Place Details and
 // Directions. These are the classic endpoints, which this key has enabled.
@@ -61,10 +62,7 @@ async function request<T>(
 // One token per search, from the first keystroke to the chosen place, so
 // Google bills the autocomplete requests and details lookup as one session.
 export function newSessionToken(): string {
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, char => {
-    const random = (Math.random() * 16) | 0;
-    return (char === 'x' ? random : (random & 0x3) | 0x8).toString(16);
-  });
+  return uuidV4();
 }
 
 type AutocompleteBody = {

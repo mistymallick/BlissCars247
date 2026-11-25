@@ -1,28 +1,29 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../../components/Text';
 import { useAuth } from '../../auth/AuthContext';
-import { Button } from '../../components/Button';
 import { Card } from '../../components/Card';
 import { DetailRow } from '../../components/DetailRow';
 import { Icon } from '../../components/Icon';
 import { MenuRow } from '../../components/MenuRow';
 import { Screen } from '../../components/Screen';
+import { SignOutFooter } from '../../components/SignOutFooter';
 import { paymentLabel } from '../../config/payments';
 import type { PassengerTabScreenProps } from '../../navigation/types';
 import { usePassengerApp } from '../../passenger/PassengerAppContext';
 import { colors } from '../../theme/colors';
 import { formatPkMobile } from '../../utils/phone';
+import { fonts } from '../../theme/typography';
 
 export function PassengerProfileScreen({
   navigation,
 }: PassengerTabScreenProps<'PassengerProfile'>) {
-  const { signOut } = useAuth();
+  const { session } = useAuth();
   const { name, phone, data, paymentMethod, supportCases } = usePassengerApp();
+  const email = session?.account.type === 'customer' && session.account.email;
 
   return (
-    <Screen
-      footer={<Button title="Sign out" variant="outline" onPress={signOut} />}
-    >
+    <Screen footer={<SignOutFooter />}>
       <View style={styles.header}>
         <View style={styles.avatar}>
           <Text style={styles.avatarText}>
@@ -65,6 +66,10 @@ export function PassengerProfileScreen({
 
       <Card>
         <MenuRow
+          label="Edit profile"
+          onPress={() => navigation.navigate('EditProfile')}
+        />
+        <MenuRow
           label="Help and safety"
           value={
             supportCases.length > 0
@@ -83,6 +88,7 @@ export function PassengerProfileScreen({
       </Card>
 
       <Card title="Account">
+        <DetailRow label="Email" value={email || 'Not added'} />
         <DetailRow
           label="Default payment"
           value={paymentLabel(paymentMethod)}
@@ -109,13 +115,13 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   avatarText: {
+    fontFamily: fonts.display,
     fontSize: 22,
-    fontWeight: '700',
     color: colors.white,
   },
   name: {
+    fontFamily: fonts.display,
     fontSize: 22,
-    fontWeight: '700',
     color: colors.secondary,
   },
   meta: {
@@ -140,7 +146,6 @@ const styles = StyleSheet.create({
   },
   placeName: {
     fontSize: 14,
-    fontWeight: '700',
     color: colors.text,
   },
 });

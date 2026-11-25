@@ -8,11 +8,24 @@ import type { Role } from '../config/roles';
 import type { RequestServiceId } from '../config/serviceRequests';
 import type { SavedPlaceId, SupportCategory } from '../passenger/types';
 
+// `phone` is the 10-digit national number; `notice` explains why the user
+// was sent to a screen.
 export type AuthStackParamList = {
   Welcome: undefined;
-  Login: { role: Role };
-  Signup: { role: Role };
-  Otp: { role: Role; phone: string; name?: string; isNewAccount: boolean };
+  Login: { role: Role; phone?: string; notice?: string };
+  Signup: { role: Role; phone?: string; notice?: string };
+  Otp: {
+    role: Role;
+    phone: string;
+    mode: 'login' | 'register';
+    // Registration only.
+    name?: string;
+    agreementIds?: number[];
+    // When the code may be resent, in ms since the epoch.
+    resendAt: number;
+    debugCode?: string;
+    notice?: string;
+  };
 };
 
 // Passengers: four tabs, with booking and help screens pushed over them.
@@ -32,6 +45,7 @@ export type PassengerStackParamList = {
   ServiceRequest: { service: RequestServiceId };
   HelpSafety: undefined;
   SupportRequest: { category?: SupportCategory } | undefined;
+  EditProfile: undefined;
 };
 
 export type DriverStackParamList = {

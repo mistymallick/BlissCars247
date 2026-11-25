@@ -1,15 +1,21 @@
 import React, { useState } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
+import { Text } from '../../components/Text';
+import { useAuth } from '../../auth/AuthContext';
 import { Button } from '../../components/Button';
+import { Notice } from '../../components/Notice';
 import { RoleCard } from '../../components/RoleCard';
 import { Screen } from '../../components/Screen';
 import { ROLE_ORDER, ROLES, type Role } from '../../config/roles';
 import type { AuthScreenProps } from '../../navigation/types';
 import { colors } from '../../theme/colors';
+import { fonts } from '../../theme/typography';
 
 const logo = require('../../assets/images/logo.png');
 
 export function WelcomeScreen({ navigation }: AuthScreenProps<'Welcome'>) {
+  const { state } = useAuth();
+  const notice = state.status === 'signedOut' ? state.notice : undefined;
   const [role, setRole] = useState<Role>('passenger');
 
   return (
@@ -39,6 +45,7 @@ export function WelcomeScreen({ navigation }: AuthScreenProps<'Welcome'>) {
         <Text style={styles.tagline}>One platform for every journey</Text>
         <Text style={styles.cities}>Islamabad and Rawalpindi</Text>
       </View>
+      {notice ? <Notice tone="warning">{notice}</Notice> : null}
 
       <Text style={styles.sectionLabel}>How will you use Blisscars247?</Text>
       <View accessibilityRole="radiogroup">
@@ -67,9 +74,9 @@ const styles = StyleSheet.create({
     height: 119,
   },
   tagline: {
+    fontFamily: fonts.display,
     marginTop: 16,
     fontSize: 18,
-    fontWeight: '700',
     color: colors.secondary,
     textAlign: 'center',
   },
@@ -81,7 +88,6 @@ const styles = StyleSheet.create({
   sectionLabel: {
     marginBottom: 12,
     fontSize: 15,
-    fontWeight: '600',
     color: colors.text,
   },
   buttonGap: {

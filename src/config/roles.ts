@@ -1,3 +1,5 @@
+import type { AppId } from '../api/types';
+
 export type Role = 'passenger' | 'driver';
 
 type RoleConfig = {
@@ -7,9 +9,16 @@ type RoleConfig = {
   loginSubtitle: string;
   signupTitle: string;
   signupSubtitle: string;
-  agreement: string;
   signupNote?: string;
 };
+
+// Passengers use the API's customer app.
+const APPS: Record<Role, AppId> = { passenger: 'customer', driver: 'driver' };
+
+export const appForRole = (role: Role): AppId => APPS[role];
+
+export const roleForApp = (app: AppId): Role =>
+  app === 'driver' ? 'driver' : 'passenger';
 
 // Per-role copy for the shared auth screens.
 export const ROLES: Record<Role, RoleConfig> = {
@@ -20,7 +29,6 @@ export const ROLES: Record<Role, RoleConfig> = {
     loginSubtitle: 'Use your mobile number to continue',
     signupTitle: 'Create your account',
     signupSubtitle: 'Travel, rent and plan with one account',
-    agreement: 'I agree to the Terms, Privacy Policy and Safety guidelines.',
   },
   driver: {
     label: 'Driver',
@@ -29,7 +37,6 @@ export const ROLES: Record<Role, RoleConfig> = {
     loginSubtitle: 'Use your registered mobile number',
     signupTitle: 'Drive with Bliss',
     signupSubtitle: 'Register to receive jobs across six service types',
-    agreement: 'I accept the Driver Agreement, Terms and Privacy Policy.',
     signupNote:
       'Verification is required before going online. You will add your CNIC, licence and vehicle documents after verifying your number.',
   },

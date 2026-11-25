@@ -5,8 +5,30 @@
 import React from 'react';
 import ReactTestRenderer, { act } from 'react-test-renderer';
 import App from '../App';
+import { clearSession } from '../src/api/client';
+import { forgetOtp } from '../src/auth/otp';
 import { requiredDocuments } from '../src/config/driverRegistration';
 import { autocompletePlaces, drivingRoute } from '../src/services/googleMaps';
+import {
+  agreement,
+  CODE,
+  createFakeApi,
+  type FakeApi,
+} from '../testing/fakeApi';
+
+// Whole-app flows: give each well over Jest's 5 s default, or a slow machine
+// times one out and its leftover steps run into the next test.
+jest.setTimeout(60000);
+
+// The app talks to an in-memory Blisscars247 API.
+let api: FakeApi;
+
+beforeEach(async () => {
+  api = createFakeApi();
+  globalThis.fetch = api.fetch;
+  forgetOtp();
+  await clearSession();
+});
 
 jest.mock(
   'react-native-safe-area-context',
@@ -78,6 +100,16 @@ type Renderer = ReactTestRenderer.ReactTestRenderer;
 
 const texts = (app: Renderer) => JSON.stringify(app.toJSON());
 
+// Lets API calls started by the last action answer and their results render,
+// including calls started by screens those results opened.
+const settle = async () => {
+  for (let round = 0; round < 3; round++) {
+    await act(async () => {
+      await new Promise<void>(resolve => setTimeout(resolve, 0));
+    });
+  }
+};
+
 // Earlier stack screens stay mounted, so these act on the topmost match.
 const press = async (app: Renderer, label: string) => {
   const target = app.root
@@ -94,6 +126,7 @@ const press = async (app: Renderer, label: string) => {
   await act(async () => {
     target.props.onPress();
   });
+  await settle();
 };
 
 const tap = async (app: Renderer, accessibilityLabel: string) => {
@@ -107,6 +140,16 @@ const tap = async (app: Renderer, accessibilityLabel: string) => {
   await act(async () => {
     target.props.onPress();
   });
+  await settle();
+};
+
+// Types the six-digit code on the OTP screen and verifies it.
+const verifyCode = async (app: Renderer, code = CODE) => {
+  const input = app.root.find(node => node.props.maxLength === 6);
+  await act(async () => {
+    input.props.onChangeText(code);
+  });
+  await press(app, 'Verify');
 };
 
 const type = async (app: Renderer, label: string, value: string) => {
@@ -174,6 +217,8 @@ const render = async () => {
     app = ReactTestRenderer.create(<App />);
   });
   mounted = app;
+  // The saved session is checked before the first screen shows.
+  await settle();
   return app;
 };
 
@@ -193,6 +238,7 @@ test('starts on the welcome screen with both roles', async () => {
 });
 
 test('passenger can log in and lands on the passenger home', async () => {
+  api.addAccount('customer', '+923001234567', { name: 'Ayesha Khan' });
   const app = await render();
   await press(app, 'Log in');
   expect(texts(app)).toContain('Welcome back');
@@ -202,23 +248,154 @@ test('passenger can log in and lands on the passenger home', async () => {
 
   await press(app, 'Continue');
   expect(texts(app)).toContain('Enter a valid Pakistani mobile number');
+  expect(api.calls).toHaveLength(0);
 
   await type(app, 'Mobile number', '0300 1234567');
   await press(app, 'Continue');
   expect(texts(app)).toContain('Verify your number');
-
-  const code = app.root.find(node => node.props.maxLength === 6);
-  await act(async () => {
-    code.props.onChangeText('123456');
+  expect(api.callsTo('POST', '/api/v1/customer/auth/otp')[0].body).toEqual({
+    phone: '+923001234567',
   });
+  // Staging returns the code, and tapping it fills it in.
+  expect(texts(app)).toContain('Staging code: ');
+  await tap(app, 'Fill in the staging code');
   await press(app, 'Verify');
+
+  expect(
+    api.callsTo('POST', '/api/v1/customer/auth/login')[0].body,
+  ).toMatchObject({
+    phone: '+923001234567',
+    code: CODE,
+  });
   expect(texts(app)).toContain('Where to?');
+  expect(texts(app)).toContain('Assalam-o-Alaikum, ');
   expect(texts(app)).toContain('Services');
   // Tab bar icons are drawn as SVG.
   expect(texts(app)).toContain('RNSVGSvgView');
 });
 
+test('a new number on log in moves to sign-up and keeps the code already sent', async () => {
+  const app = await render();
+  await press(app, 'Log in');
+  await type(app, 'Mobile number', '0300 1234567');
+  await press(app, 'Continue');
+
+  expect(texts(app)).toContain('Create your account');
+  expect(texts(app)).toContain('There is no account with this number yet.');
+  // Terms, privacy and safety come from the API, each with a link to read it.
+  for (const title of [
+    'Rider Terms of Service',
+    'Privacy Policy',
+    'Safety Guidelines',
+  ]) {
+    expect(texts(app)).toContain(title);
+  }
+  await type(app, 'Full name', 'Ayesha Khan');
+  await press(
+    app,
+    'I agree to the Rider Terms of Service, Privacy Policy and Safety Guidelines.',
+  );
+  await press(app, 'Continue');
+  expect(texts(app)).toContain('Verify your number');
+  expect(api.callsTo('POST', '/api/v1/customer/auth/otp')).toHaveLength(1);
+
+  // A wrong code says how many tries are left.
+  await verifyCode(app, '000000');
+  expect(texts(app)).toContain('The code is incorrect. 4 attempts left.');
+
+  await verifyCode(app);
+  const attempts = api.callsTo('POST', '/api/v1/customer/auth/register');
+  expect(attempts).toHaveLength(2);
+  expect(attempts[1].body).toMatchObject({
+    phone: '+923001234567',
+    code: CODE,
+    name: 'Ayesha Khan',
+    accepted_agreement_ids: [1, 2, 3],
+  });
+  expect(texts(app)).toContain('Where to?');
+});
+
+test('a saved session is restored on launch, after accepting updated terms', async () => {
+  api.addAccount('customer', '+923001234567', { name: 'Ayesha Khan' });
+  let app = await render();
+  await press(app, 'Log in');
+  await type(app, 'Mobile number', '0300 1234567');
+  await press(app, 'Continue');
+  await verifyCode(app);
+  expect(texts(app)).toContain('Where to?');
+
+  // Closed and opened again, after new terms were published.
+  await act(async () => {
+    app.unmount();
+  });
+  api.publishAgreement(
+    'customer',
+    agreement(6, 'terms', 'Rider Terms of Service', '2026.12'),
+  );
+  app = await render();
+  expect(api.callsTo('GET', '/api/v1/customer/me')).toHaveLength(1);
+  expect(texts(app)).toContain('We have updated our terms');
+  expect(texts(app)).not.toContain('Where to?');
+
+  await press(app, 'Accept and continue');
+  expect(texts(app)).toContain('Please accept to continue.');
+  await press(app, 'I agree to the Rider Terms of Service.');
+  await press(app, 'Accept and continue');
+  expect(
+    api.callsTo('POST', '/api/v1/customer/agreements/accept')[0].body,
+  ).toEqual({
+    agreement_ids: [6],
+  });
+  expect(texts(app)).toContain('Where to?');
+});
+
+test('a passenger edits their profile', async () => {
+  api.addAccount('customer', '+923001234567', { name: 'Ayesha Khan' });
+  const app = await render();
+  await press(app, 'Log in');
+  await type(app, 'Mobile number', '0300 1234567');
+  await press(app, 'Continue');
+  await verifyCode(app);
+
+  await press(app, 'Profile');
+  expect(texts(app)).toContain('Ayesha Khan');
+  expect(texts(app)).toContain('Not added');
+  await tap(app, 'Edit profile');
+  await type(app, 'Full name', 'Ayesha Malik');
+  await type(app, 'Email (optional)', 'ayesha@');
+  await press(app, 'Save');
+  expect(texts(app)).toContain('Enter a valid email address');
+  expect(api.callsTo('PATCH', '/api/v1/customer/profile')).toHaveLength(0);
+
+  await type(app, 'Email (optional)', 'ayesha@example.com');
+  await press(app, 'Save');
+  expect(api.callsTo('PATCH', '/api/v1/customer/profile')[0].body).toEqual({
+    name: 'Ayesha Malik',
+    email: 'ayesha@example.com',
+  });
+  expect(texts(app)).toContain('Ayesha Malik');
+  expect(texts(app)).toContain('ayesha@example.com');
+});
+
+test('a suspended account is signed out with a notice', async () => {
+  api.addAccount('customer', '+923001234567', { name: 'Ayesha Khan' });
+  const app = await render();
+  await press(app, 'Log in');
+  await type(app, 'Mobile number', '0300 1234567');
+  await press(app, 'Continue');
+  await verifyCode(app);
+
+  api.disable('customer', '+923001234567');
+  await press(app, 'Profile');
+  await tap(app, 'Edit profile');
+  await press(app, 'Save');
+  expect(texts(app)).toContain('How will you use Blisscars247?');
+  expect(texts(app)).toContain('This account is suspended.');
+});
+
 test('driver signs up, completes registration and awaits verification', async () => {
+  // Someone else already registered this CNIC.
+  api.takeCnic('3520212345671');
   const app = await render();
   await press(app, 'Driver');
   await press(app, 'Create account');
@@ -231,15 +408,15 @@ test('driver signs up, completes registration and awaits verification', async ()
 
   await type(app, 'Full name', 'Ali Khan');
   await type(app, 'Mobile number', '03001234567');
-  await press(app, 'I accept the Driver Agreement, Terms and Privacy Policy.');
+  await press(app, 'I agree to the Driver Agreement and Privacy Policy.');
   await press(app, 'Continue');
   expect(texts(app)).toContain('Verify your number');
-
-  const code = app.root.find(node => node.props.maxLength === 6);
-  await act(async () => {
-    code.props.onChangeText('123456');
+  await verifyCode(app);
+  expect(
+    api.callsTo('POST', '/api/v1/driver/auth/register')[0].body,
+  ).toMatchObject({
+    accepted_agreement_ids: [4, 5],
   });
-  await press(app, 'Verify');
 
   // Step 1: personal details, with the name carried over from sign-up.
   expect(texts(app)).toContain('Driver details');
@@ -247,6 +424,7 @@ test('driver signs up, completes registration and awaits verification', async ()
   await press(app, 'Continue');
   expect(texts(app)).toContain('Enter your 13-digit CNIC number.');
   expect(texts(app)).toContain('Choose your date of birth.');
+  expect(texts(app)).toContain('Choose the city you live in.');
   await type(app, 'CNIC number', '35202-1234567-1');
   await pickDate(app, 'Date of birth', new Date(1990, 5, 15));
   expect(texts(app)).toContain('15 Jun 1990');
@@ -268,11 +446,23 @@ test('driver signs up, completes registration and awaits verification', async ()
   expect(texts(app)).not.toContain('Powered by Google');
   await type(app, 'Emergency contact name', 'Sara Khan');
   await type(app, 'Emergency contact mobile', '0301 1234567');
+  await tap(app, 'City: Rawalpindi');
   await press(
     app,
     'I consent to Blisscars247 verifying my CNIC, licence and police record.',
   );
+  // The server rejects a CNIC that belongs to another driver.
   await press(app, 'Continue');
+  expect(texts(app)).toContain('This CNIC is registered to another driver.');
+  expect(texts(app)).not.toContain('Licence and work');
+  await type(app, 'CNIC number', '35202-7654321-1');
+  await press(app, 'Continue');
+  expect(api.callsTo('PATCH', '/api/v1/driver/profile').pop()?.body).toEqual({
+    name: 'Ali Khan',
+    address: 'House 12, Street 4, Lalkurti, Rawalpindi, Pakistan',
+    city: 'Rawalpindi',
+    cnic: '35202-7654321-1',
+  });
 
   // Step 2: licence and work.
   expect(texts(app)).toContain('Licence and work');
@@ -300,6 +490,16 @@ test('driver signs up, completes registration and awaits verification', async ()
   expect(texts(app)).toContain('Give two different references.');
   await type(app, 'Reference 2 mobile', '03031234567');
   await press(app, 'Continue');
+  expect(api.callsTo('PATCH', '/api/v1/driver/profile').pop()?.body).toEqual({
+    payout_method: 'bank_account',
+    payout_account_title: 'Ali Khan',
+    payout_account_number: 'PK36SCBL0000001123456702',
+  });
+  // With payout saved the profile is complete and awaits verification.
+  expect(api.account('driver', '+923001234567')).toMatchObject({
+    status: 'pending_verification',
+    missing_profile_fields: [],
+  });
 
   // Step 4: own vehicle, registered to someone else, with CNG.
   expect(texts(app)).toContain('Tell us about the car you will drive');
@@ -348,19 +548,38 @@ test('driver signs up, completes registration and awaits verification', async ()
 
   await press(app, 'Sign out');
   expect(texts(app)).toContain('How will you use Blisscars247?');
-}, 60000);
+  expect(api.callsTo('POST', '/api/v1/driver/auth/logout')).toHaveLength(1);
+}, 120000);
 
-test('a returning driver lands on the dashboard and works through the driver app', async () => {
+test('a driver whose profile is complete waits on the verification status', async () => {
+  api.addAccount('driver', '+923001234567', {
+    name: 'Ali Khan',
+    status: 'rejected',
+    status_reason: 'The police certificate has expired.',
+  });
   const app = await render();
   await press(app, 'Driver');
   await press(app, 'Log in');
   await type(app, 'Mobile number', '0300 1234567');
   await press(app, 'Continue');
-  const code = app.root.find(node => node.props.maxLength === 6);
-  await act(async () => {
-    code.props.onChangeText('123456');
+  await verifyCode(app);
+
+  expect(texts(app)).toContain('Verification status');
+  expect(texts(app)).toContain('The police certificate has expired.');
+  expect(texts(app)).not.toContain('Driver details');
+});
+
+test('a returning driver lands on the dashboard and works through the driver app', async () => {
+  api.addAccount('driver', '+923001234567', {
+    name: 'Ali Khan',
+    status: 'approved',
   });
-  await press(app, 'Verify');
+  const app = await render();
+  await press(app, 'Driver');
+  await press(app, 'Log in');
+  await type(app, 'Mobile number', '0300 1234567');
+  await press(app, 'Continue');
+  await verifyCode(app);
 
   // Dashboard: online status, today, renewals, bonus, scorecard and payout.
   expect(texts(app)).toContain('Assalam-o-Alaikum, ');
@@ -465,15 +684,12 @@ const daysFromNow = (days: number) => {
 };
 
 test('a passenger books a taxi, requests a rental quote and contacts support', async () => {
+  api.addAccount('customer', '+923007654321', { name: 'Ayesha Khan' });
   const app = await render();
   await press(app, 'Log in');
   await type(app, 'Mobile number', '0300 7654321');
   await press(app, 'Continue');
-  const code = app.root.find(node => node.props.maxLength === 6);
-  await act(async () => {
-    code.props.onChangeText('123456');
-  });
-  await press(app, 'Verify');
+  await verifyCode(app);
 
   // Home: search, services and what is coming up.
   expect(texts(app)).toContain('Assalam-o-Alaikum, ');

@@ -7,6 +7,7 @@ import {
   usePassengerApp,
 } from '../passenger/PassengerAppContext';
 import { BookingsScreen } from '../screens/passenger/BookingsScreen';
+import { EditProfileScreen } from '../screens/passenger/EditProfileScreen';
 import { HelpSafetyScreen } from '../screens/passenger/HelpSafetyScreen';
 import { PassengerHomeScreen } from '../screens/passenger/PassengerHomeScreen';
 import { PassengerProfileScreen } from '../screens/passenger/PassengerProfileScreen';
@@ -74,6 +75,7 @@ export function PassengerNavigator() {
         <Stack.Screen name="ServiceRequest" component={ServiceRequestScreen} />
         <Stack.Screen name="HelpSafety" component={HelpSafetyScreen} />
         <Stack.Screen name="SupportRequest" component={SupportRequestScreen} />
+        <Stack.Screen name="EditProfile" component={EditProfileScreen} />
       </Stack.Navigator>
     </PassengerAppProvider>
   );

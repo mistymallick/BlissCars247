@@ -30,7 +30,8 @@ export function validatePersonal(
   if (isShort(draft.fullName, 2)) {
     errors.fullName = 'Enter your full name as on your CNIC.';
   }
-  if (!normalizeCnic(draft.cnic)) {
+  const keepsCnicOnFile = !!draft.cnicOnFile && !draft.cnic.trim();
+  if (!normalizeCnic(draft.cnic) && !keepsCnicOnFile) {
     errors.cnic = 'Enter your 13-digit CNIC number.';
   }
   const birth = parseDate(draft.dateOfBirth);
@@ -41,6 +42,9 @@ export function validatePersonal(
   }
   if (isShort(draft.address, 10)) {
     errors.address = 'Enter your full current address.';
+  }
+  if (!draft.city) {
+    errors.city = 'Choose the city you live in.';
   }
   if (isShort(draft.emergencyName, 2)) {
     errors.emergencyName = 'Enter an emergency contact name.';
@@ -104,6 +108,12 @@ export function validateReferences(draft: RegistrationDraft): Errors {
   }
   if (isShort(draft.payoutTitle, 2)) {
     errors.payoutTitle = 'Enter the account holder name.';
+  }
+  // A blank account number keeps the one already saved.
+  const keepsAccountOnFile =
+    !!draft.payoutAccountOnFile && !draft.payoutAccount.trim();
+  if (keepsAccountOnFile) {
+    return errors;
   }
   if (draft.payoutMethod === 'bank') {
     if (!normalizeIban(draft.payoutAccount)) {

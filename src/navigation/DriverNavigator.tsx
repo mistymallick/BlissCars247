@@ -49,12 +49,13 @@ function DriverStack() {
   );
 }
 
-// TODO: load the driver's approval status from the API. Until then a new
-// sign-up registers first and a returning driver is treated as approved.
+// Approved drivers get the driver app. Everyone else registers, or waits on
+// the status screen once their profile is complete.
 export function DriverNavigator() {
   const { session } = useAuth();
+  const account = session?.account;
 
-  if (!session?.isNewAccount) {
+  if (account?.type === 'driver' && account.status === 'approved') {
     return <DriverAppNavigator />;
   }
   return (

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Button } from '../../../components/Button';
 import { ChoiceGroup } from '../../../components/ChoiceGroup';
+import { Notice } from '../../../components/Notice';
 import { Screen } from '../../../components/Screen';
 import { SectionTitle } from '../../../components/SectionTitle';
 import { StepHeading } from '../../../components/StepHeading';
@@ -9,6 +10,7 @@ import {
   PAYOUT_METHODS,
   REGISTRATION_STEPS,
 } from '../../../config/driverRegistration';
+import { payoutUpdate } from '../../../driver/profile';
 import { useStepForm } from '../../../driver/useStepForm';
 import { validateReferences } from '../../../driver/validation';
 import type { DriverScreenProps } from '../../../navigation/types';
@@ -16,11 +18,14 @@ import type { DriverScreenProps } from '../../../navigation/types';
 export function ReferencesScreen({
   navigation,
 }: DriverScreenProps<'RegistrationReferences'>) {
-  const { draft, errors, change, check } = useStepForm(validateReferences);
+  const { draft, errors, change, checkAndSave, saving, formError } =
+    useStepForm(validateReferences);
   const bank = draft.payoutMethod === 'bank';
+  const onFile = draft.payoutAccountOnFile;
 
-  const next = () => {
-    if (check()) {
+  // References stay on the device until their API exists; payout is saved.
+  const next = async () => {
+    if (await checkAndSave(payoutUpdate)) {
       navigation.navigate('RegistrationVehicle');
     }
   };
@@ -28,7 +33,12 @@ export function ReferencesScreen({
   return (
     <Screen
       onBack={() => navigation.goBack()}
-      footer={<Button title="Continue" onPress={next} />}
+      footer={
+        <>
+          {formError ? <Notice tone="error">{formError}</Notice> : null}
+          <Button title="Continue" loading={saving} onPress={next} />
+        </>
+      }
     >
       <StepHeading
         step={3}
@@ -83,8 +93,13 @@ export function ReferencesScreen({
         selected={draft.payoutMethod ? [draft.payoutMethod] : []}
         error={errors.payoutMethod}
         onSelect={payoutMethod => {
+          // A new method needs a new account number.
           if (payoutMethod !== draft.payoutMethod) {
-            change({ payoutMethod, payoutAccount: '' });
+            change({
+              payoutMethod,
+              payoutAccount: '',
+              payoutAccountOnFile: null,
+            });
           }
         }}
       />
@@ -97,7 +112,13 @@ export function ReferencesScreen({
       />
       <TextField
         label={bank ? 'IBAN' : 'Wallet mobile number'}
-        placeholder={bank ? 'PK00 XXXX 0000 0000 0000 0000' : '03XX XXX XXXX'}
+        placeholder={
+          onFile
+            ? `Ending ${onFile} saved · leave blank to keep`
+            : bank
+            ? 'PK00 XXXX 0000 0000 0000 0000'
+            : '03XX XXX XXXX'
+        }
         keyboardType={bank ? 'default' : 'phone-pad'}
         autoCapitalize="characters"
         autoCorrect={false}

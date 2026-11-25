@@ -1,12 +1,12 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { useAuth } from '../../auth/AuthContext';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../../components/Text';
 import { formatPoints } from '../../components/BandPill';
-import { Button } from '../../components/Button';
 import { Card } from '../../components/Card';
 import { DetailRow } from '../../components/DetailRow';
 import { MenuRow } from '../../components/MenuRow';
 import { Screen } from '../../components/Screen';
+import { SignOutFooter } from '../../components/SignOutFooter';
 import { StatusPill } from '../../components/StatusPill';
 import {
   DISTRICTS,
@@ -19,11 +19,11 @@ import type { DriverTabScreenProps } from '../../navigation/types';
 import { colors } from '../../theme/colors';
 import { formatDate, formatMonthKey, monthKey } from '../../utils/date';
 import { formatPkMobile } from '../../utils/phone';
+import { fonts } from '../../theme/typography';
 
 export function DriverProfileScreen({
   navigation,
 }: DriverTabScreenProps<'DriverProfile'>) {
-  const { signOut } = useAuth();
   const { driver, phone, today, renewals, appeals, scores, commission } =
     useDriverApp();
 
@@ -39,9 +39,7 @@ export function DriverProfileScreen({
   const method = PAYOUT_METHODS.find(m => m.id === driver.payout.method);
 
   return (
-    <Screen
-      footer={<Button title="Sign out" variant="outline" onPress={signOut} />}
-    >
+    <Screen footer={<SignOutFooter />}>
       <View style={styles.header}>
         <View style={styles.avatar}>
           <Text style={styles.avatarText}>
@@ -136,13 +134,13 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   avatarText: {
+    fontFamily: fonts.display,
     fontSize: 22,
-    fontWeight: '700',
     color: colors.white,
   },
   name: {
+    fontFamily: fonts.display,
     fontSize: 22,
-    fontWeight: '700',
     color: colors.secondary,
   },
   meta: {

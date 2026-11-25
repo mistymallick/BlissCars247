@@ -1,4 +1,11 @@
+import { ApiError } from '../src/api/errors';
 import { requiredDocuments } from '../src/config/driverRegistration';
+import {
+  payoutUpdate,
+  personalUpdate,
+  profileDraft,
+  profileErrors,
+} from '../src/driver/profile';
 import {
   normalizeIban,
   validateDocuments,
@@ -16,8 +23,10 @@ const TODAY = new Date(2026, 9, 12);
 const draft = (patch: Partial<RegistrationDraft> = {}): RegistrationDraft => ({
   fullName: 'Ali Khan',
   cnic: '35202-1234567-1',
+  cnicOnFile: null,
   dateOfBirth: '15/06/1990',
   address: 'House 12, Street 4, Lalkurti, Rawalpindi',
+  city: 'Rawalpindi',
   emergencyName: 'Sara Khan',
   emergencyPhone: '03011234567',
   identityConsent: true,
@@ -33,6 +42,7 @@ const draft = (patch: Partial<RegistrationDraft> = {}): RegistrationDraft => ({
   payoutMethod: 'jazzcash',
   payoutTitle: 'Ali Khan',
   payoutAccount: '03001234567',
+  payoutAccountOnFile: null,
   ownsVehicle: false,
   vehicleModel: '',
   vehicleYear: '',
@@ -128,6 +138,121 @@ test('references must be two different people and payout must match method', () 
   expect(validateReferences(draft({ payoutMethod: 'bank' }))).toHaveProperty(
     'payoutAccount',
   );
+});
+
+test('a city is required, and details already on file may be left blank', () => {
+  expect(validatePersonal(draft({ city: null }), TODAY)).toEqual({
+    city: 'Choose the city you live in.',
+  });
+  expect(validatePersonal(draft({ cnic: '' }), TODAY)).toHaveProperty('cnic');
+  expect(
+    validatePersonal(draft({ cnic: '', cnicOnFile: '*****-*******-1' }), TODAY),
+  ).toEqual({});
+  expect(
+    validateReferences(
+      draft({
+        payoutMethod: 'bank',
+        payoutAccount: '',
+        payoutAccountOnFile: '6702',
+      }),
+    ),
+  ).toEqual({});
+});
+
+test('registration steps become driver profile updates', () => {
+  expect(personalUpdate(draft({ fullName: ' Ali Khan ' }))).toEqual({
+    name: 'Ali Khan',
+    address: 'House 12, Street 4, Lalkurti, Rawalpindi',
+    city: 'Rawalpindi',
+    cnic: '35202-1234567-1',
+  });
+  expect(
+    personalUpdate(draft({ cnic: '', cnicOnFile: '*****-*******-1' })),
+  ).not.toHaveProperty('cnic');
+
+  expect(payoutUpdate(draft({ payoutAccount: '0300 1234567' }))).toEqual({
+    payout_method: 'jazzcash',
+    payout_account_title: 'Ali Khan',
+    payout_account_number: '03001234567',
+  });
+  expect(
+    payoutUpdate(
+      draft({
+        payoutMethod: 'bank',
+        payoutAccount: 'pk36 scbl 0000 0011 2345 6702',
+      }),
+    ),
+  ).toMatchObject({
+    payout_method: 'bank_account',
+    payout_account_number: 'PK36SCBL0000001123456702',
+  });
+});
+
+test('a returning driver starts from what the server holds', () => {
+  expect(
+    profileDraft({
+      id: 7,
+      type: 'driver',
+      phone: '+923001234567',
+      name: 'Ali Khan',
+      cnic_masked: '*****-*******-1',
+      address: 'House 12, Street 4, Lalkurti',
+      city: 'Rawalpindi',
+      payout: {
+        method: 'bank_account',
+        account_title: 'Ali Khan',
+        account_number_last4: '6702',
+      },
+      locale: 'en',
+      status: 'profile_incomplete',
+      status_reason: null,
+      profile_complete: false,
+      missing_profile_fields: [],
+      can_edit_profile: true,
+      created_at: '2026-11-23T19:40:12+05:00',
+    }),
+  ).toEqual({
+    fullName: 'Ali Khan',
+    address: 'House 12, Street 4, Lalkurti',
+    city: 'Rawalpindi',
+    cnicOnFile: '*****-*******-1',
+    payoutMethod: 'bank',
+    payoutTitle: 'Ali Khan',
+    payoutAccountOnFile: '6702',
+  });
+});
+
+test('profile save errors land on the fields the driver filled in', () => {
+  expect(
+    profileErrors(
+      new ApiError(422, {
+        message: 'The CNIC must be 13 digits.',
+        errors: {
+          cnic: ['The CNIC must be 13 digits.'],
+          payout_account_number: ['Too long.'],
+        },
+      }),
+    ),
+  ).toEqual({
+    fields: { cnic: 'The CNIC must be 13 digits.', payoutAccount: 'Too long.' },
+    form: undefined,
+  });
+  expect(
+    profileErrors(
+      new ApiError(409, {
+        message: 'This CNIC is registered to another driver.',
+        code: 'cnic_already_registered',
+      }),
+    ),
+  ).toEqual({ fields: { cnic: 'This CNIC is registered to another driver.' } });
+  expect(
+    profileErrors(
+      new ApiError(409, {
+        message: 'Profile changes go through support.',
+        code: 'profile_locked',
+      }),
+    ),
+  ).toEqual({ fields: {}, form: 'Profile changes go through support.' });
 });
 
 test('vehicle details are only required for an own vehicle', () => {

@@ -1,12 +1,16 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
+import { Text } from './Text';
 import { colors } from '../theme/colors';
+import { fonts } from '../theme/typography';
 
 type Props = {
   title: string;
   onPress: () => void;
   variant?: 'primary' | 'outline';
   disabled?: boolean;
+  // Waiting on the action it started: shows a spinner and ignores presses.
+  loading?: boolean;
 };
 
 export function Button({
@@ -14,14 +18,18 @@ export function Button({
   onPress,
   variant = 'primary',
   disabled = false,
+  loading = false,
 }: Props) {
   const outline = variant === 'outline';
+  const inactive = disabled || loading;
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ disabled }}
-      disabled={disabled}
+      // The spinner hides the title, so screen readers still get it.
+      accessibilityLabel={loading ? title : undefined}
+      accessibilityState={{ disabled: inactive, busy: loading }}
+      disabled={inactive}
       onPress={onPress}
       style={({ pressed }) => [
         styles.base,
@@ -30,9 +38,13 @@ export function Button({
         disabled && styles.disabled,
       ]}
     >
-      <Text style={[styles.label, outline && styles.outlineLabel]}>
-        {title}
-      </Text>
+      {loading ? (
+        <ActivityIndicator color={outline ? colors.secondary : colors.white} />
+      ) : (
+        <Text style={[styles.label, outline && styles.outlineLabel]}>
+          {title}
+        </Text>
+      )}
     </Pressable>
   );
 }
@@ -60,9 +72,9 @@ const styles = StyleSheet.create({
     opacity: 0.45,
   },
   label: {
+    fontFamily: fonts.display,
     color: colors.white,
     fontSize: 16,
-    fontWeight: '700',
   },
   outlineLabel: {
     color: colors.secondary,
