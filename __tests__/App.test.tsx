@@ -68,7 +68,6 @@ jest.mock('../src/services/googleMaps', () => ({
   ]),
   placeDetails: jest.fn(async () => ({
     placeId: 'lalkurti',
-    name: 'Lalkurti',
     address: 'Lalkurti, Rawalpindi, Pakistan',
     location: { latitude: 33.5802222, longitude: 73.0567611 },
   })),

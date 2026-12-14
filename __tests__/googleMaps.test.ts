@@ -7,7 +7,7 @@ import {
 } from '../src/services/googleMaps';
 
 const respond = (body: object, ok = true, status = 200) => {
-  const fetchMock = jest.fn(async (_url: string) => ({
+  const fetchMock = jest.fn(async (_url: string, _init?: RequestInit) => ({
     ok,
     status,
     json: async () => body,
@@ -16,8 +16,15 @@ const respond = (body: object, ok = true, status = 200) => {
   return fetchMock;
 };
 
-const requestedUrl = (fetchMock: jest.Mock) =>
-  new URL(fetchMock.mock.calls[0][0] as string);
+const sentRequest = (fetchMock: jest.Mock) => {
+  const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+  return {
+    url: new URL(url),
+    method: init.method,
+    headers: init.headers as Record<string, string>,
+    body: init.body ? JSON.parse(init.body as string) : undefined,
+  };
+};
 
 test('decodePolyline reads the Google reference example', () => {
   expect(decodePolyline('_p~iF~ps|U_ulLnnqC_mqNvxq`@')).toEqual([
@@ -38,17 +45,19 @@ test('session tokens are UUID-shaped and differ each time', () => {
 
 test('autocomplete stays in Pakistan, near the service area, in one session', async () => {
   const fetchMock = respond({
-    status: 'OK',
-    predictions: [
+    suggestions: [
       {
-        place_id: 'abc',
-        description: 'Lalkurti, Rawalpindi, Pakistan',
-        structured_formatting: {
-          main_text: 'Lalkurti',
-          secondary_text: 'Rawalpindi, Pakistan',
+        placePrediction: {
+          placeId: 'abc',
+          text: { text: 'Lalkurti, Rawalpindi, Pakistan' },
+          structuredFormat: {
+            mainText: { text: 'Lalkurti' },
+            secondaryText: { text: 'Rawalpindi, Pakistan' },
+          },
         },
       },
-      { place_id: 'def', description: 'Lalkurti Bazar' },
+      { placePrediction: { placeId: 'def', text: { text: 'Lalkurti Bazar' } } },
+      { queryPrediction: { text: { text: 'lalkurti food' } } },
     ],
   });
 
@@ -67,22 +76,42 @@ test('autocomplete stays in Pakistan, near the service area, in one session', as
     },
   ]);
 
-  const url = requestedUrl(fetchMock);
-  expect(url.pathname).toBe('/maps/api/place/autocomplete/json');
-  expect(url.searchParams.get('input')).toBe('Lalkur');
-  expect(url.searchParams.get('components')).toBe('country:pk');
-  expect(url.searchParams.get('sessiontoken')).toBe('session-1');
-  expect(url.searchParams.get('location')).toBe('33.625,73.04');
-  expect(url.searchParams.get('key')).toMatch(/^AIza/);
+  const request = sentRequest(fetchMock);
+  expect(request.url.href).toBe(
+    'https://places.googleapis.com/v1/places:autocomplete',
+  );
+  expect(request.method).toBe('POST');
+  expect(request.headers['X-Goog-Api-Key']).toMatch(/^AIza/);
+  expect(request.body).toEqual({
+    input: 'Lalkur',
+    sessionToken: 'session-1',
+    includedRegionCodes: ['pk'],
+    locationBias: {
+      circle: {
+        center: { latitude: 33.625, longitude: 73.04 },
+        radius: 40000,
+      },
+    },
+  });
 });
 
 test('no matches is an empty list, and an API error is thrown', async () => {
-  respond({ status: 'ZERO_RESULTS', predictions: [] });
+  respond({});
   await expect(autocompletePlaces('zzzz', 's')).resolves.toEqual([]);
 
-  respond({ status: 'REQUEST_DENIED', error_message: 'API key invalid' });
+  respond(
+    {
+      error: {
+        code: 403,
+        message: 'Permission denied on the service.',
+        status: 'PERMISSION_DENIED',
+      },
+    },
+    false,
+    403,
+  );
   await expect(autocompletePlaces('Saddar', 's')).rejects.toThrow(
-    'API key invalid',
+    'Permission denied on the service.',
   );
 
   respond({}, false, 500);
@@ -91,38 +120,44 @@ test('no matches is an empty list, and an API error is thrown', async () => {
 
 test('place details return the address and coordinates', async () => {
   const fetchMock = respond({
-    status: 'OK',
-    result: {
-      place_id: 'abc',
-      name: 'Lalkurti',
-      formatted_address: 'Lalkurti, Rawalpindi, Pakistan',
-      geometry: { location: { lat: 33.5802222, lng: 73.0567611 } },
-    },
+    id: 'abc',
+    formattedAddress: 'Lalkurti, Rawalpindi, Pakistan',
+    location: { latitude: 33.5802222, longitude: 73.0567611 },
   });
 
   await expect(placeDetails('abc', 'session-1')).resolves.toEqual({
     placeId: 'abc',
-    name: 'Lalkurti',
     address: 'Lalkurti, Rawalpindi, Pakistan',
     location: { latitude: 33.5802222, longitude: 73.0567611 },
   });
-  const url = requestedUrl(fetchMock);
-  expect(url.searchParams.get('place_id')).toBe('abc');
-  expect(url.searchParams.get('sessiontoken')).toBe('session-1');
+  const request = sentRequest(fetchMock);
+  expect(request.method).toBe('GET');
+  expect(request.url.origin + request.url.pathname).toBe(
+    'https://places.googleapis.com/v1/places/abc',
+  );
+  expect(request.url.searchParams.get('sessionToken')).toBe('session-1');
+  expect(request.headers['X-Goog-Api-Key']).toMatch(/^AIza/);
+  // Asking for displayName too would bill the lookup at the Pro tier.
+  expect(request.headers['X-Goog-FieldMask']).toBe(
+    'id,formattedAddress,location',
+  );
+
+  respond({ id: 'abc' });
+  await expect(placeDetails('abc', 'session-1')).resolves.toBeNull();
 });
 
 test('a driving route decodes its polyline, or is null when none exists', async () => {
   const fetchMock = respond({
-    status: 'OK',
     routes: [
       {
-        overview_polyline: { points: '_p~iF~ps|U_ulLnnqC' },
-        legs: [
-          {
-            distance: { text: '16.6 km', value: 16600 },
-            duration: { text: '27 mins', value: 1620 },
-          },
-        ],
+        distanceMeters: 16600,
+        duration: '1620s',
+        polyline: { encodedPolyline: '_p~iF~ps|U_ulLnnqC' },
+        localizedValues: {
+          distance: { text: '16.6 km' },
+          duration: { text: '27 mins' },
+          staticDuration: { text: '27 mins' },
+        },
       },
     ],
   });
@@ -139,11 +174,33 @@ test('a driving route decodes its polyline, or is null when none exists', async 
     distanceMeters: 16600,
     durationSeconds: 1620,
   });
-  const url = requestedUrl(fetchMock);
-  expect(url.searchParams.get('origin')).toBe('33.5802,73.0568');
-  expect(url.searchParams.get('destination')).toBe('33.7116,73.0398');
-  expect(url.searchParams.get('mode')).toBe('driving');
+  const request = sentRequest(fetchMock);
+  expect(request.url.href).toBe(
+    'https://routes.googleapis.com/directions/v2:computeRoutes',
+  );
+  expect(request.method).toBe('POST');
+  expect(request.headers['X-Goog-FieldMask']).toBe(
+    'routes.distanceMeters,routes.duration,routes.polyline.encodedPolyline,routes.localizedValues',
+  );
+  expect(request.body).toEqual({
+    origin: { location: { latLng: origin } },
+    destination: { location: { latLng: destination } },
+    travelMode: 'DRIVE',
+    regionCode: 'pk',
+    languageCode: 'en',
+    units: 'METRIC',
+  });
 
-  respond({ status: 'ZERO_RESULTS', routes: [] });
+  respond({});
   await expect(drivingRoute(origin, destination)).resolves.toBeNull();
+});
+
+test('only latitude and longitude are sent, as Google rejects other fields', async () => {
+  const fetchMock = respond({});
+  const fromGps = { latitude: 33.5802, longitude: 73.0568, accuracy: 12 };
+  await drivingRoute(fromGps, { latitude: 33.7116, longitude: 73.0398 });
+  expect(sentRequest(fetchMock).body.origin.location.latLng).toEqual({
+    latitude: 33.5802,
+    longitude: 73.0568,
+  });
 });

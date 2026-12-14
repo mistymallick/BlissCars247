@@ -37,7 +37,7 @@
 	<key>NSCameraUsageDescription</key>
 	<string>Blisscars247 uses the camera to photograph your documents and vehicle for driver verification.</string>
 	<key>GMSApiKey</key>
-	<string>AIzaSyASsOMW6tK9Qo981eUEHdcPi3WjNcJwFQ0</string>
+	<string>AIzaSyDqOLImaDqgOeoTr-PnZfjAXMmB9Isl5Mw</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Blisscars247 shows where you are on the map and, while you are online as a driver, shares your position with dispatch.</string>
 	<key>UIAppFonts</key>

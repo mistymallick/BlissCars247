@@ -7,9 +7,17 @@ import {
 } from '../config/googleMaps';
 import { uuidV4 } from '../utils/uuid';
 
-// Google Maps Platform web services: Places Autocomplete, Place Details and
-// Directions. These are the classic endpoints, which this key has enabled.
-const BASE_URL = 'https://maps.googleapis.com/maps/api';
+// Google Maps Platform web services: Places API (New) for autocomplete and
+// place details, and Routes API for driving routes. The key's project cannot
+// enable the legacy Places and Directions APIs, so these are the only option.
+const PLACES_URL = 'https://places.googleapis.com/v1';
+const ROUTES_URL = 'https://routes.googleapis.com/directions/v2:computeRoutes';
+
+// Place details are billed by the fields asked for. These stay in the
+// Essentials tier; displayName (the place's name) would move it to Pro.
+const DETAILS_FIELDS = 'id,formattedAddress,location';
+const ROUTE_FIELDS =
+  'routes.distanceMeters,routes.duration,routes.polyline.encodedPolyline,routes.localizedValues';
 
 export type PlaceSuggestion = {
   placeId: string;
@@ -20,7 +28,6 @@ export type PlaceSuggestion = {
 
 export type Place = {
   placeId: string;
-  name: string;
   address: string;
   location: LatLng;
 };
@@ -33,30 +40,38 @@ export type Route = {
   durationSeconds: number;
 };
 
-type Status = { status: string; error_message?: string };
+type ErrorBody = { error?: { message?: string } };
 
-const toQuery = (params: Record<string, string>) =>
-  Object.entries(params)
-    .map(([key, value]) => `${key}=${encodeURIComponent(value)}`)
-    .join('&');
-
-const toParam = (point: LatLng) => `${point.latitude},${point.longitude}`;
+// Google rejects unknown fields in a request, so only these two are sent.
+const latLng = ({ latitude, longitude }: LatLng): LatLng => ({
+  latitude,
+  longitude,
+});
 
 async function request<T>(
-  path: string,
-  params: Record<string, string>,
-): Promise<T & Status> {
-  const response = await fetch(
-    `${BASE_URL}/${path}?${toQuery({ ...params, key: GOOGLE_API_KEY })}`,
-  );
+  url: string,
+  { fieldMask, body }: { fieldMask?: string; body?: object } = {},
+): Promise<T> {
+  const headers: Record<string, string> = { 'X-Goog-Api-Key': GOOGLE_API_KEY };
+  if (fieldMask) {
+    headers['X-Goog-FieldMask'] = fieldMask;
+  }
+  if (body) {
+    headers['Content-Type'] = 'application/json';
+  }
+  const response = await fetch(url, {
+    method: body ? 'POST' : 'GET',
+    headers,
+    body: body ? JSON.stringify(body) : undefined,
+  });
   if (!response.ok) {
-    throw new Error(`Google Maps request failed (${response.status})`);
+    const failure: ErrorBody = await response.json().catch(() => ({}));
+    throw new Error(
+      failure.error?.message ??
+        `Google Maps request failed (${response.status})`,
+    );
   }
-  const body: T & Status = await response.json();
-  if (body.status !== 'OK' && body.status !== 'ZERO_RESULTS') {
-    throw new Error(body.error_message ?? body.status);
-  }
-  return body;
+  return response.json();
 }
 
 // One token per search, from the first keystroke to the chosen place, so
@@ -65,11 +80,15 @@ export function newSessionToken(): string {
   return uuidV4();
 }
 
+type Text = { text: string };
+
 type AutocompleteBody = {
-  predictions?: {
-    place_id: string;
-    description: string;
-    structured_formatting?: { main_text: string; secondary_text?: string };
+  suggestions?: {
+    placePrediction?: {
+      placeId: string;
+      text: Text;
+      structuredFormat?: { mainText: Text; secondaryText?: Text };
+    };
   }[];
 };
 
@@ -77,62 +96,68 @@ export async function autocompletePlaces(
   input: string,
   sessionToken: string,
 ): Promise<PlaceSuggestion[]> {
-  const body = await request<AutocompleteBody>('place/autocomplete/json', {
-    input,
-    sessiontoken: sessionToken,
-    components: `country:${PLACES_COUNTRY}`,
-    location: toParam(SERVICE_AREA_CENTER),
-    radius: String(PLACES_BIAS_RADIUS_METERS),
-  });
-  return (body.predictions ?? []).map(prediction => ({
-    placeId: prediction.place_id,
-    title:
-      prediction.structured_formatting?.main_text ?? prediction.description,
-    subtitle: prediction.structured_formatting?.secondary_text ?? '',
-    description: prediction.description,
-  }));
+  const body = await request<AutocompleteBody>(
+    `${PLACES_URL}/places:autocomplete`,
+    {
+      body: {
+        input,
+        sessionToken,
+        includedRegionCodes: [PLACES_COUNTRY],
+        locationBias: {
+          circle: {
+            center: latLng(SERVICE_AREA_CENTER),
+            radius: PLACES_BIAS_RADIUS_METERS,
+          },
+        },
+      },
+    },
+  );
+  return (body.suggestions ?? []).flatMap(({ placePrediction: place }) =>
+    place
+      ? [
+          {
+            placeId: place.placeId,
+            title: place.structuredFormat?.mainText.text ?? place.text.text,
+            subtitle: place.structuredFormat?.secondaryText?.text ?? '',
+            description: place.text.text,
+          },
+        ]
+      : [],
+  );
 }
 
 type DetailsBody = {
-  result?: {
-    place_id: string;
-    name?: string;
-    formatted_address?: string;
-    geometry?: { location: { lat: number; lng: number } };
-  };
+  id: string;
+  formattedAddress?: string;
+  location?: LatLng;
 };
 
 export async function placeDetails(
   placeId: string,
   sessionToken: string,
 ): Promise<Place | null> {
-  const body = await request<DetailsBody>('place/details/json', {
-    place_id: placeId,
-    sessiontoken: sessionToken,
-    fields: 'place_id,name,formatted_address,geometry/location',
-  });
-  const result = body.result;
-  if (!result?.geometry) {
+  const place = await request<DetailsBody>(
+    `${PLACES_URL}/places/${encodeURIComponent(
+      placeId,
+    )}?sessionToken=${encodeURIComponent(sessionToken)}`,
+    { fieldMask: DETAILS_FIELDS },
+  );
+  if (!place.location) {
     return null;
   }
   return {
-    placeId: result.place_id,
-    name: result.name ?? '',
-    address: result.formatted_address ?? result.name ?? '',
-    location: {
-      latitude: result.geometry.location.lat,
-      longitude: result.geometry.location.lng,
-    },
+    placeId: place.id,
+    address: place.formattedAddress ?? '',
+    location: latLng(place.location),
   };
 }
 
-type DirectionsBody = {
+type RoutesBody = {
   routes?: {
-    overview_polyline: { points: string };
-    legs: {
-      distance: { text: string; value: number };
-      duration: { text: string; value: number };
-    }[];
+    distanceMeters?: number;
+    duration?: string; // Seconds with a suffix, such as "1766s".
+    polyline?: { encodedPolyline?: string };
+    localizedValues?: { distance?: Text; duration?: Text };
   }[];
 };
 
@@ -141,23 +166,28 @@ export async function drivingRoute(
   origin: LatLng,
   destination: LatLng,
 ): Promise<Route | null> {
-  const body = await request<DirectionsBody>('directions/json', {
-    origin: toParam(origin),
-    destination: toParam(destination),
-    mode: 'driving',
-    region: PLACES_COUNTRY,
+  const body = await request<RoutesBody>(ROUTES_URL, {
+    fieldMask: ROUTE_FIELDS,
+    body: {
+      origin: { location: { latLng: latLng(origin) } },
+      destination: { location: { latLng: latLng(destination) } },
+      travelMode: 'DRIVE',
+      regionCode: PLACES_COUNTRY,
+      // Without a language, Google picks one from the route's location.
+      languageCode: 'en',
+      units: 'METRIC',
+    },
   });
   const route = body.routes?.[0];
   if (!route) {
     return null;
   }
-  const leg = route.legs[0];
   return {
-    points: decodePolyline(route.overview_polyline.points),
-    distance: leg?.distance.text ?? '',
-    duration: leg?.duration.text ?? '',
-    distanceMeters: leg?.distance.value ?? 0,
-    durationSeconds: leg?.duration.value ?? 0,
+    points: decodePolyline(route.polyline?.encodedPolyline ?? ''),
+    distance: route.localizedValues?.distance?.text ?? '',
+    duration: route.localizedValues?.duration?.text ?? '',
+    distanceMeters: route.distanceMeters ?? 0,
+    durationSeconds: Math.round(parseFloat(route.duration ?? '')) || 0,
   };
 }
 
